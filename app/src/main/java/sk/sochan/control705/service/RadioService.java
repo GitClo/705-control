@@ -9,6 +9,7 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
@@ -32,6 +33,8 @@ public class RadioService extends Service {
     private static final String TAG = "service";
     private static final int RECONNECT_DELAY_MS = 3000;
     private static final int MAX_RECONNECTS = 40;
+    /** A session that lasted this long worked: count reconnects from zero again. */
+    private static final int STABLE_SESSION_MS = 60000;
     /** How long a logout may take when the app is closed. */
     private static final int LOGOUT_WAIT_MS = 1000;
 
@@ -69,6 +72,7 @@ public class RadioService extends Service {
     /** The user wants to be connected: keep reconnecting until they say otherwise. */
     private boolean wanted;
     private int reconnects;
+    private long connectedAt;
     private boolean muted;
     private float volume = 1f;
     private boolean rigChangePosted;
@@ -278,7 +282,7 @@ public class RadioService extends Service {
                             @Override
                             public void run() {
                                 if (session == self[0]) {
-                                    reconnects = 0;
+                                    connectedAt = SystemClock.elapsedRealtime();
                                     setLinkState(CONNECTED, radioName, false);
                                 }
                             }
@@ -341,6 +345,12 @@ public class RadioService extends Service {
 
     private void sessionFailed(String message, boolean retry) {
         closeSession(false);
+        // Not at connect time: a radio that grants the streams but ignores us
+        // would otherwise be retried forever
+        if (connectedAt > 0 && SystemClock.elapsedRealtime() - connectedAt > STABLE_SESSION_MS) {
+            reconnects = 0;
+        }
+        connectedAt = 0;
         if (retry && wanted && reconnects < MAX_RECONNECTS) {
             reconnects++;
             DiagLog.i(TAG, "reconnect " + reconnects + " in " + RECONNECT_DELAY_MS + " ms");
