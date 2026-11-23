@@ -5,7 +5,6 @@
 
     <!-- Main screen -->
     <string name="connect">Connect</string>
-    <string name="connecting">Connecting…</string>
     <string name="cancel">Cancel</string>
     <string name="disconnect">Disconnect</string>
     <string name="tune">TUNE</string>
@@ -60,6 +59,7 @@
     <string name="section_radio">Radio</string>
     <string name="wifi_help">Connect the phone to Wi-Fi as usual in Android: either the network the radio is on (e.g. your home Wi-Fi) or the radio\'s own access point. The app uses Wi-Fi even when it has no internet.</string>
     <string name="radio_host">Radio IP address</string>
+    <string name="radio_host_example" translatable="false">192.168.1.50</string>
     <string name="radio_host_hint">Radio access point: 192.168.59.1</string>
     <string name="radio_port">Control port</string>
     <string name="radio_user">User name (Network User1 ID)</string>

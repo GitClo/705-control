@@ -34,7 +34,7 @@ final class Poller {
         queue.read(Keys.SPLIT, Commands.read(Commands.SPLIT));
         queue.read(Keys.ATTENUATOR, Commands.read(Commands.ATTENUATOR));
         queue.read(Keys.FILTER_WIDTH, Commands.read(Commands.SETTINGS, Commands.FILTER_WIDTH));
-        queue.read(Keys.PTT_STATE, Commands.read(Commands.TX, Commands.PTT));
+        readPttState();
         queue.read(Keys.TUNER, Commands.read(Commands.TX, Commands.TUNER));
         for (Function f : Function.values()) {
             readFunction(f);
@@ -53,7 +53,7 @@ final class Poller {
     void fast(RigState s) {
         fastRound++;
         if (s.pttRequested || s.pttOn) {
-            queue.read(Keys.PTT_STATE, Commands.read(Commands.TX, Commands.PTT));
+            readPttState();
             // Po and Id show whether the radio really transmits; SWR and ALC take turns
             readMeter(Commands.PO);
             readMeter(Commands.ID);
@@ -69,7 +69,7 @@ final class Poller {
     void slow(RigState s) {
         slowRound++;
         readVfo();
-        queue.read(Keys.PTT_STATE, Commands.read(Commands.TX, Commands.PTT));
+        readPttState();
         queue.read(Keys.SPLIT, Commands.read(Commands.SPLIT));
         if (s.tunerAvailable != RigState.NO || slowRound % TUNER_CHECK_ROUNDS == 0) {
             queue.read(Keys.TUNER, Commands.read(Commands.TX, Commands.TUNER));
@@ -101,7 +101,7 @@ final class Poller {
     /** After switching VFOs. */
     void readVfo() {
         queue.read(Keys.FREQUENCY, Commands.readFrequency(false));
-        queue.read(Keys.OTHER_FREQUENCY, Commands.readFrequency(true));
+        readOtherFrequency();
         queue.read(Keys.MODE, Commands.readMode());
         queue.read(Keys.DATA_MODE, Commands.read(Commands.SETTINGS, Commands.DATA_MODE));
     }

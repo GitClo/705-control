@@ -123,7 +123,7 @@
                 <EditText
                     android:id="@+id/radio_host"
                     style="@style/Field"
-                    android:hint="192.168.1.50"
+                    android:hint="@string/radio_host_example"
                     android:inputType="textUri" />
 
                 <TextView

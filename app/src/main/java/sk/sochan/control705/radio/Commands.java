@@ -65,6 +65,9 @@ public final class Commands {
     public static final long MIN_HZ = 30000;
     public static final long MAX_HZ = 470000000;
 
+    /** The most characters one CW text command takes. */
+    public static final int CW_TEXT_MAX = 30;
+
     private Commands() {
     }
 
@@ -175,7 +178,7 @@ public final class Commands {
         return Hex.bytes(SETTINGS, BAND_STACK, Bcd.encodeByte(register), 0x01);
     }
 
-    /** Up to 30 characters for the radio's keyer. */
+    /** Up to CW_TEXT_MAX characters for the radio's keyer. */
     public static byte[] cwText(String text) {
         byte[] b = new byte[text.length() + 1];
         b[0] = CW_TEXT;

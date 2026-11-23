@@ -18,8 +18,6 @@
     <color name="md_outline">#938F99</color>
     <color name="md_outline_variant">#49454F</color>
     <color name="md_error">#F2B8B5</color>
-    <color name="md_error_container">#8C1D18</color>
-    <color name="md_on_error_container">#F9DEDC</color>
     <!-- Radio specific -->
     <color name="tx_red">#FF5449</color>
     <color name="meter_green">#7BDA9A</color>

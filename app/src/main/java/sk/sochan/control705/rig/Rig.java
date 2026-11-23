@@ -1,6 +1,7 @@
 package sk.sochan.control705.rig;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
@@ -282,9 +283,9 @@ public final class Rig {
     }
 
     public synchronized void sendCw(String text) {
-        String t = text.toUpperCase();
-        for (int i = 0; i < t.length(); i += 30) {
-            set(Keys.CW + i, Commands.cwText(t.substring(i, Math.min(t.length(), i + 30))));
+        String t = text.toUpperCase(Locale.ROOT);
+        for (int i = 0; i < t.length(); i += Commands.CW_TEXT_MAX) {
+            set(Keys.CW + i, Commands.cwText(t.substring(i, Math.min(t.length(), i + Commands.CW_TEXT_MAX))));
         }
     }
 
