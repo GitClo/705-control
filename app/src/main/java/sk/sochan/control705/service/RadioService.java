@@ -142,6 +142,18 @@ public class RadioService extends Service {
         }
     }
 
+    /**
+     * Forgets the client if it's the current one. An older activity can be
+     * destroyed after a newer one took over; it must not unhook the new one.
+     */
+    public boolean removeClient(Client c) {
+        if (client != c) {
+            return false;
+        }
+        client = null;
+        return true;
+    }
+
     public int linkState() {
         return linkState;
     }

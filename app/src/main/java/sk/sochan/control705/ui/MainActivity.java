@@ -178,8 +178,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     @Override
     protected void onDestroy() {
         if (service != null) {
-            service.setClient(null);
-            if (isFinishing()) {
+            if (service.removeClient(this) && isFinishing()) {
                 service.disconnect();
             }
             unbindService(connection);
