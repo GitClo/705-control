@@ -176,6 +176,14 @@ Sometimes the radio does not answer at all for about a minute instead.
 The first stream request right after the old session is gone may be
 refused; the next connection attempt works.
 
+Even when the radio then grants the streams (connection info not busy),
+the new session may be deaf: scope data comes, but the radio ignores
+every CI-V frame we send, with no echo at all, for minutes. Only a clean
+logout and a new login cures it (measured 2026-11-28, three times after
+the app was killed; wfweb with controller `e1` and we with `e0` behave
+the same). The app treats 3 s without an echo of its own frames as this
+state and logs in again.
+
 ## 2. CI-V
 
 Frame: `FE FE <to> <from> <cmd> [sub] [data…] FD`. Radio `0xa4`,
@@ -245,4 +253,6 @@ in center mode f1 is the centre and f2 the half span.
 - **Supply:** Vd (`15 15`) 114…111 on the BP-272 pack = 7.6…7.4 V with
   the scale 0 V at 0, 5 V at 75, 16 V at 241. USB charging can't be told
   apart from the battery. 5 W max on the battery, 10 W on 13.8 V.
+  With "Charging (Power ON)" on and USB plugged in, Vd read 6.7–6.8 V,
+  the same as the radio's own display.
 - **Latency:** answers come 20–40 ms after the command over home Wi-Fi.

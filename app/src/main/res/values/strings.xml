@@ -51,6 +51,7 @@
     <string name="waiting_wifi">Waiting for Wi-Fi…</string>
     <string name="wifi_unavailable">The phone is not connected to Wi-Fi.</string>
     <string name="wifi_lost">Wi-Fi connection lost</string>
+    <string name="radio_not_listening">The radio ignores commands, logging in again</string>
     <string name="reconnecting">Reconnecting (%1$d)… %2$s</string>
     <string name="disconnected">Disconnected</string>
 

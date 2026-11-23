@@ -89,11 +89,14 @@ must stay that way, so they run in JVM tests.
   service releases PTT + mic.
 - Vd `15 15`: scale 0 V@0, 5 V@75, 16 V@241. BP-272 battery reads 111–114
   (7.4–7.6 V). < 10.5 V → battery → max 5 W, else 10 W. USB charging looks
-  like battery.
+  like battery. Charging while on (USB): 6.7–6.8 V, matches the radio.
 - Stale session: if the app dies without logout the radio keeps our session
   ~40–60 s (conninfo busy with our client name "705 Control", or no answer
   at all). App waits up to 90 s; logout sends token removal twice and the
   service waits up to 1 s on close.
+- Deaf session after that: streams granted, scope flows, but CI-V we send
+  gets no echo and no answer. Only logout + login helps. `Rig` raises
+  EVENT_NOT_LISTENING after 3 s without an echo; the service reconnects.
 - Latency 20–40 ms per command over home Wi-Fi. Scope over LAN = one frame
   per sweep ("part 1 of 1").
 - Audio: 16-bit LE mono PCM, default 48 kHz, demodulated audio only — the
@@ -102,10 +105,11 @@ must stay that way, so they run in JVM tests.
 ## Build
 
 - Android Studio / Gradle: `app/build.gradle.kts` (compileSdk/targetSdk 36,
-  minSdk 29, versionCode/versionName). AGP version in root
-  `build.gradle.kts` was never verified (no Google Maven where it was
-  written) — let Android Studio update it. Gradle wrapper isn't in the repo
-  yet: generate it (`gradle wrapper`) or let Android Studio do it.
+  minSdk 29, versionCode/versionName). Gradle wrapper 9.9.0, AGP 9.5.3
+  (AGP 8.x doesn't run on Gradle 9.6+). `./gradlew test`,
+  `./gradlew assembleDebug`. SDK: `ANDROID_HOME=/opt/android-sdk`.
+- Debug and release builds are signed with different keys: switching
+  between them on the phone needs an uninstall.
 - Release signing reads env: `KEYSTORE`, `KEY_ALIAS` (default `matej`),
   `KEY_PASS`. Keystore `705-control-upload-key.jks` (PKCS12, CN=Matej Socháň,
   C=SK) lives OUTSIDE the repo with its password file. Never commit it,
@@ -123,7 +127,8 @@ must stay that way, so they run in JVM tests.
 - `civ/CivTest`, `lan/LanTest` (obfuscation vectors, seq tracking, ping),
   `rig/StateDecoderTest` (real frames from his logs), `rig/ScopeAssemblerTest`,
   `rig/RigTest` against `rig/FakeIc705` (behaves like the measured radio:
-  echo, FM refusals, standby FA, PTT=1 with Po/Id 0 when refused).
+  echo, FM refusals, standby FA, PTT=1 with Po/Id 0 when refused, deaf
+  session).
 - `VirtualRigTest`: full stack against wfweb's `virtualrig`
   (`QT_QPA_PLATFORM=offscreen virtualrig --rigs 2 --civ a4 --control-port 0`,
   user/pass `wfweb`), runs only with env `VIRTUAL_RIG=<host>`. The virtual

@@ -10,8 +10,9 @@ import sk.sochan.control705.civ.Hex;
 /**
  * Answers like the IC-705 did in the radio test logs (docs/PROTOCOL.md 2.2):
  * echoes everything, refuses filter width and PBT in FM and the tuner
- * without an AH-705, refuses everything in standby, and reports PTT on also
- * where it doesn't transmit.
+ * without an AH-705, refuses everything in standby, reports PTT on also
+ * where it doesn't transmit, and ignores everything after a session that
+ * wasn't logged out.
  */
 final class FakeIc705 implements Rig.Sender {
 
@@ -19,6 +20,8 @@ final class FakeIc705 implements Rig.Sender {
     volatile boolean fm;
     /** The radio won't transmit here (WFM, out of band). */
     volatile boolean txBlocked;
+    /** Ignores everything we send, echo included (a session that wasn't logged out). */
+    volatile boolean deaf;
     volatile int frames;
 
     private Rig rig;
@@ -42,6 +45,9 @@ final class FakeIc705 implements Rig.Sender {
     }
 
     private void reply(CivFrame f) {
+        if (deaf) {
+            return;
+        }
         rig.onCivData(f.bytes()); // echo
         int cmd = f.command();
         int sub = f.sub();

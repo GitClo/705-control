@@ -320,6 +320,13 @@ public class RadioService extends Service {
                         onMain(new Runnable() {
                             @Override
                             public void run() {
+                                if (event == Rig.EVENT_NOT_LISTENING) {
+                                    // A fresh login is the only cure (docs/PROTOCOL.md 1.9)
+                                    if (session == self[0]) {
+                                        sessionFailed(getString(R.string.radio_not_listening), true);
+                                    }
+                                    return;
+                                }
                                 rigEvent(event, detail);
                             }
                         });

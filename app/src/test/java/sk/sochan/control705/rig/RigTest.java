@@ -114,6 +114,19 @@ public class RigTest {
     }
 
     @Test
+    public void noticesRadioNotListening() throws InterruptedException {
+        radio.deaf = true;
+        Thread.sleep(5000);
+        assertEquals(1, Collections.frequency(events, Rig.EVENT_NOT_LISTENING));
+    }
+
+    @Test
+    public void listeningRadioRaisesNoAlarm() throws InterruptedException {
+        Thread.sleep(5000);
+        assertFalse(events.contains(Rig.EVENT_NOT_LISTENING));
+    }
+
+    @Test
     public void setFrequency() throws InterruptedException {
         rig.setFrequency(7074000);
         assertEquals(7074000L, rig.snapshot().frequency);
