@@ -1,0 +1,152 @@
+# CLAUDE.md — 705 Control
+
+Android app for remote control of an Icom IC-705 over Wi-Fi (the radio's
+built-in RS-BA1 network server). Author and owner: Matej Socháň.
+Package `sk.sochan.control705`, app name "705 Control".
+
+## Working with Matej
+
+- Talk to him in **Slovak**. Code, comments, commit messages, docs and UI
+  strings in **English**.
+- Direct, terse, technically precise. No hedging, no filler.
+- **Ask before any action that changes things**: editing beyond what was
+  asked, deleting, committing, pushing, publishing, installing on his phone,
+  changing project structure or dependencies. If unsure what he wants, ask.
+- Code style: simple, readable, human-engineered. No over-engineering, no
+  "LLM-looking" code (needless interfaces, factories, wrappers, comments
+  that restate the code, defensive noise). Comments explain *why*, briefly.
+  Match the style already in the project.
+- He is the radio operator: he tests on the real radio and sends logs.
+  When radio behaviour is unknown, don't guess: add a step to the guided
+  radio test or a probe, and ask him for the log.
+- The radio decides, not the app: never refuse a radio action in software
+  (e.g. no PTT blocking by band/mode; MARS-modded radios exist). The app
+  only shows what the radio really does.
+
+## Project layout
+
+```
+app/src/main/java/sk/sochan/control705/
+  lan/        RS-BA1 LAN protocol: UdpSession (discovery, seq, retransmit, ping,
+              idle), ControlSession (login/token/caps/conninfo/streams),
+              CivSession, AudioSession, LanConnection (facade), Packets, Wire,
+              Credentials, SentPackets, MissingPackets, RadioInfo, SocketBinder
+  civ/        CivFrame, FrameSplitter, Bcd, Hex
+  radio/      IC-705 knowledge: Commands (CI-V bodies + constants), Mode, Level
+              (enum, 14 xx), Function (enum, 16 xx), Band, FilterWidth, MeterScale
+  rig/        Rig (monitor facade), RigState, CommandQueue, Command, Keys,
+              Poller, StateDecoder, ScopeAssembler
+  service/    RadioService (foreground, reconnect), RadioSession (link+rig+audio),
+              WifiNetwork, KeepAwake, StatusNotification
+  audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)
+  ui/         MainActivity, ConnectionStatus, Tuning, Controls, Ui, Settings-,
+              Onboarding-, DiagnosticsActivity, BatteryExemption
+  ui/panels/  Panel + ModePanel, BandPanel, ReceivePanel, TransmitPanel,
+              ScopePanel, CwPanel (the tabs)
+  ui/views/   FrequencyView, MeterView, SpectrumView, DialView
+  radiotest/  RadioTestActivity + RadioTestSession (guided test, own raw link,
+              saves log to Downloads, share intent)
+  app/        ControlApp, AppSettings (SharedPreferences), CrashReports, BuildInfo
+  log/        DiagLog (ring buffer 600 lines + sink + tap)
+app/src/test/java/…  JUnit 4 tests (see Tests)
+docs/PROTOCOL.md      protocol + CI-V + MEASURED IC-705 behaviour — read it first
+build.sh              build without Gradle (aapt/javac/d8|dx/apksigner)
+```
+
+`lan`, `civ`, `radio`, `rig`, `log` are plain Java (no Android imports) and
+must stay that way, so they run in JVM tests.
+
+## Architecture rules
+
+- `lan`: one event-loop thread per connection does all protocol work; each
+  socket's receive thread only posts packets to it. No locks in sessions.
+  Public `LanConnection` methods are thread-safe (they post to the loop).
+- `rig`: `Rig` is a monitor (public methods `synchronized`), a timer thread
+  sends commands (one in flight, 300 ms reply timeout) and polls
+  (fast 150 ms meters, slow 1 s VFO/PTT, settings 2.5 s in rounds).
+  Setters update `RigState` optimistically, then queue the set. The UI reads
+  immutable snapshots via `rig.snapshot()`; values the user set within
+  800 ms are not overwritten by polling (`CommandQueue.recentlySet`).
+- Queue keys (`Keys`) are shared by reads and sets of the same setting.
+- Service posts all callbacks to the main thread; UI never touches `lan`.
+- Launcher entry is an `activity-alias` named `.MainActivity` targeting
+  `.ui.MainActivity` (keeps home screen icons across updates). Don't remove.
+
+## Measured IC-705 behaviour (details in docs/PROTOCOL.md 2.2)
+
+- Radio echoes every CI-V frame we send, on or off → echoes are ignored.
+- While on, FM refuses `1A 03` (filter width), `14 07/08` (PBT); `1C 01`
+  refused without AH-705 tuner → `tunerAvailable = NO`, TUNE hidden.
+- Standby (after `18 00`, slow red LED): network stays up, every command
+  gets echo + FA. Power state = heartbeat `25 00`: 2 refusals → OFF; any
+  frame with data (not bare OK) → ON. `18 01` wakes it (OK ~2.8 s later,
+  answers ~5 s).
+- POWER button off: radio closes the connection ~5 s later and goes silent;
+  can't be woken remotely; network back ~12–20 s after manual power on.
+- PTT: `1C 00` reads 1 even where the radio refuses TX (WFM, out of band).
+  Real TX = PTT on AND (Po `15 11` > 0 OR Id `15 16` > 0). Measured real TX
+  0.4 W FM: Po 16, Id 38. No power out 1.2 s after PTT → EVENT_TX_REFUSED,
+  service releases PTT + mic.
+- Vd `15 15`: scale 0 V@0, 5 V@75, 16 V@241. BP-272 battery reads 111–114
+  (7.4–7.6 V). < 10.5 V → battery → max 5 W, else 10 W. USB charging looks
+  like battery.
+- Stale session: if the app dies without logout the radio keeps our session
+  ~40–60 s (conninfo busy with our client name "705 Control", or no answer
+  at all). App waits up to 90 s; logout sends token removal twice and the
+  service waits up to 1 s on close.
+- Latency 20–40 ms per command over home Wi-Fi. Scope over LAN = one frame
+  per sweep ("part 1 of 1").
+- Audio: 16-bit LE mono PCM, default 48 kHz, demodulated audio only — the
+  IC-705 provides NO IQ over LAN.
+
+## Build
+
+- Android Studio / Gradle: `app/build.gradle.kts` (compileSdk/targetSdk 36,
+  minSdk 29, versionCode/versionName). AGP version in root
+  `build.gradle.kts` was never verified (no Google Maven where it was
+  written) — let Android Studio update it. Gradle wrapper isn't in the repo
+  yet: generate it (`gradle wrapper`) or let Android Studio do it.
+- Release signing reads env: `KEYSTORE`, `KEY_ALIAS` (default `matej`),
+  `KEY_PASS`. Keystore `705-control-upload-key.jks` (PKCS12, CN=Matej Socháň,
+  C=SK) lives OUTSIDE the repo with its password file. Never commit it,
+  never print the password. Same key for all updates and Play upload.
+- `build.sh` (no Gradle): reads package/version/SDKs from build.gradle.kts,
+  injects them into a temp manifest for aapt. Needs `ANDROID_JAR`
+  (API 36), optional `RES_JAR` (API 34 jar for aapt 1), `KEYSTORE`, `KEY_PASS`.
+- Keep `app/BuildInfo.VERSION` in sync with `versionName`.
+- Code is Java 8 style with anonymous classes (no lambdas) because the
+  original sandbox only had `dx`. With Gradle/d8 lambdas work — ask Matej
+  before converting.
+
+## Tests
+
+- `civ/CivTest`, `lan/LanTest` (obfuscation vectors, seq tracking, ping),
+  `rig/StateDecoderTest` (real frames from his logs), `rig/ScopeAssemblerTest`,
+  `rig/RigTest` against `rig/FakeIc705` (behaves like the measured radio:
+  echo, FM refusals, standby FA, PTT=1 with Po/Id 0 when refused).
+- `VirtualRigTest`: full stack against wfweb's `virtualrig`
+  (`QT_QPA_PLATFORM=offscreen virtualrig --rigs 2 --civ a4 --control-port 0`,
+  user/pass `wfweb`), runs only with env `VIRTUAL_RIG=<host>`. The virtual
+  rig has no Po/Id, so it checks `pttOn`, not `transmitting`.
+- After changing rig/lan logic: run tests, and if behaviour on the real
+  radio is involved, ask Matej to test (Diagnostics → Copy report, or
+  Settings → Guided radio test → Save and share).
+
+## Licensing
+
+- All current code was rewritten from docs/PROTOCOL.md (facts), not
+  translated from wfweb. Reading wfweb/wfview/kappanhang/Icom docs for
+  protocol FACTS is fine (Matej confirmed); writing new code from them is
+  fine; copying or line-by-line translating their code is not.
+- `LICENSE` is still the old GPLv3 text — license choice is pending
+  (Matej decides: proprietary vs MIT/Apache). Don't change it unasked.
+- Avoid "Icom"/"IC-705" in app name or icon (trademark); "for IC-705" in
+  descriptions is fine.
+
+## Debugging
+
+`adb logcat -s 705/link 705/control 705/civ 705/audio 705/rig 705/service`.
+In-app: Diagnostics (counters, log, raw CI-V, "Run probe"), Guided radio
+test (12 steps: readout, knob broadcasts, USB readout, PTT where TX not
+allowed, real PTT with confirm, supply, power off/on from app, POWER button
+off/on; notes; saves to Downloads).

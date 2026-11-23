@@ -1,0 +1,443 @@
+package sk.sochan.control705.service;
+
+import android.Manifest;
+import android.app.Service;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Network;
+import android.os.Binder;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+
+import sk.sochan.control705.R;
+import sk.sochan.control705.app.AppSettings;
+import sk.sochan.control705.log.DiagLog;
+import sk.sochan.control705.rig.Rig;
+
+/**
+ * Keeps the connection to the radio alive with the screen off: a foreground
+ * service with Wi-Fi and wake locks. Uses the phone's current Wi-Fi (home
+ * network or the radio's access point) and reconnects by itself when the
+ * link drops (radio rebooting, Wi-Fi gone).
+ */
+public class RadioService extends Service {
+
+    public static final int DISCONNECTED = 0;
+    public static final int CONNECTING = 1;
+    public static final int CONNECTED = 2;
+
+    static final String ACTION_STOP = "sk.sochan.control705.STOP";
+
+    private static final String TAG = "service";
+    private static final int RECONNECT_DELAY_MS = 3000;
+    private static final int MAX_RECONNECTS = 40;
+    /** How long a logout may take when the app is closed. */
+    private static final int LOGOUT_WAIT_MS = 1000;
+
+    /** UI callbacks, always on the main thread. */
+    public interface Client {
+        void onLinkState(int state, String message, boolean error);
+
+        void onRigChanged();
+
+        void onSweep(byte[] pixels, long startHz, long endHz, int mode, boolean outOfRange);
+
+        void onRigEvent(int event, String detail);
+    }
+
+    public class LocalBinder extends Binder {
+        public RadioService service() {
+            return RadioService.this;
+        }
+    }
+
+    private final IBinder binder = new LocalBinder();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Client client;
+
+    private WifiNetwork wifi;
+    private KeepAwake keepAwake;
+    private StatusNotification notification;
+
+    // Main thread
+    private RadioSession session;
+    private Network network;
+    private int linkState = DISCONNECTED;
+    private String lastMessage = "";
+    private boolean lastWasError;
+    /** The user wants to be connected: keep reconnecting until they say otherwise. */
+    private boolean wanted;
+    private int reconnects;
+    private boolean muted;
+    private float volume = 1f;
+    private boolean rigChangePosted;
+
+    private final Runnable reconnect = new Runnable() {
+        @Override
+        public void run() {
+            if (wanted && session == null && network != null) {
+                startSession(network);
+            }
+        }
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        notification = new StatusNotification(this);
+        keepAwake = new KeepAwake(this);
+        wifi = new WifiNetwork(this, main, new WifiNetwork.Listener() {
+            @Override
+            public void onAvailable(Network n) {
+                networkAvailable(n);
+            }
+
+            @Override
+            public void onLost(Network n) {
+                networkLost(n);
+            }
+
+            @Override
+            public void onUnavailable() {
+                fail(getString(R.string.wifi_unavailable));
+            }
+        });
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return binder;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+            disconnect();
+        } else {
+            notification.startForeground(lastMessage);
+        }
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        disconnectAndWait();
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        disconnectAndWait();
+        super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------
+    // For the UI
+
+    public void setClient(Client c) {
+        client = c;
+        if (c != null) {
+            c.onLinkState(linkState, lastMessage, lastWasError);
+        }
+    }
+
+    public int linkState() {
+        return linkState;
+    }
+
+    /** Null while not connected. */
+    public Rig rig() {
+        RadioSession s = session;
+        return s != null ? s.rig() : null;
+    }
+
+    public String linkStats() {
+        RadioSession s = session;
+        return s != null ? s.stats() : "";
+    }
+
+    public boolean isMuted() {
+        return muted;
+    }
+
+    public void setMuted(boolean m) {
+        muted = m;
+        if (session != null) {
+            session.setMuted(m);
+        }
+    }
+
+    public float volume() {
+        return volume;
+    }
+
+    public void setVolume(float v) {
+        volume = v;
+        if (session != null) {
+            session.setVolume(v);
+        }
+    }
+
+    /** PTT, with the phone's microphone when it may be used. */
+    public void ptt(boolean on) {
+        if (session != null) {
+            boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            session.transmit(on, mic);
+        }
+    }
+
+    public void powerOff() {
+        Rig r = rig();
+        if (r != null) {
+            r.powerOff();
+        }
+    }
+
+    public void powerOn() {
+        Rig r = rig();
+        if (r != null) {
+            r.powerOn();
+        }
+    }
+
+    /** Call startForegroundService() right before this. */
+    public void connect() {
+        if (linkState != DISCONNECTED) {
+            return;
+        }
+        wanted = true;
+        reconnects = 0;
+        setLinkState(CONNECTING, getString(R.string.waiting_wifi), false);
+        keepAwake.acquire();
+        wifi.request();
+    }
+
+    public void disconnect() {
+        logOut();
+    }
+
+    // ------------------------------------------------------------------
+    // Connection
+
+    private void networkAvailable(Network n) {
+        if (!wanted || n.equals(network) && session != null) {
+            return;
+        }
+        DiagLog.i(TAG, "using Wi-Fi network " + n);
+        network = n;
+        main.removeCallbacks(reconnect);
+        closeSession(false);
+        startSession(n);
+    }
+
+    private void networkLost(Network n) {
+        if (!n.equals(network)) {
+            return;
+        }
+        DiagLog.i(TAG, "Wi-Fi lost");
+        closeSession(false);
+        network = null;
+        if (wanted) {
+            // Still registered: networkAvailable() comes again when Wi-Fi is back
+            setLinkState(CONNECTING, getString(R.string.wifi_lost), true);
+        }
+    }
+
+    private void startSession(Network n) {
+        final RadioSession[] self = new RadioSession[1];
+        RadioSession s = new RadioSession(new AppSettings(this).connection(), WifiNetwork.binderFor(n),
+                new RadioSession.Listener() {
+                    @Override
+                    public void onProgress(final String message) {
+                        onMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (session == self[0] && linkState == CONNECTING) {
+                                    setLinkState(CONNECTING, message, false);
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onConnected(final String radioName) {
+                        onMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (session == self[0]) {
+                                    reconnects = 0;
+                                    setLinkState(CONNECTED, radioName, false);
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFailed(final String message, final boolean retry) {
+                        onMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (session == self[0]) {
+                                    sessionFailed(message, retry);
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onRigChanged() {
+                        postRigChanged();
+                    }
+
+                    @Override
+                    public void onSweep(final byte[] pixels, final long startHz, final long endHz, final int mode,
+                                        final boolean outOfRange) {
+                        onMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (client != null) {
+                                    client.onSweep(pixels, startHz, endHz, mode, outOfRange);
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onRigEvent(final int event, final String detail) {
+                        onMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                rigEvent(event, detail);
+                            }
+                        });
+                    }
+                });
+        self[0] = s;
+        s.setVolume(volume);
+        s.setMuted(muted);
+        session = s;
+        s.open();
+    }
+
+    private void sessionFailed(String message, boolean retry) {
+        closeSession(false);
+        if (retry && wanted && reconnects < MAX_RECONNECTS) {
+            reconnects++;
+            DiagLog.i(TAG, "reconnect " + reconnects + " in " + RECONNECT_DELAY_MS + " ms");
+            setLinkState(CONNECTING, getString(R.string.reconnecting, reconnects, message), true);
+            main.postDelayed(reconnect, RECONNECT_DELAY_MS);
+        } else {
+            fail(message);
+        }
+    }
+
+    private void rigEvent(int event, String detail) {
+        if (event == Rig.EVENT_TX_REFUSED || event == Rig.EVENT_POWERED_OFF) {
+            ptt(false); // don't leave PTT and the microphone on
+        }
+        if (client != null) {
+            client.onRigEvent(event, detail);
+        }
+    }
+
+    private void fail(String message) {
+        if (linkState == DISCONNECTED) {
+            return;
+        }
+        DiagLog.i(TAG, "error: " + message);
+        logOut();
+        setLinkState(DISCONNECTED, message, true);
+    }
+
+    /** Ends everything; returns the thread that logs out, or null. */
+    private Thread logOut() {
+        wanted = false;
+        main.removeCallbacks(reconnect);
+        if (linkState == DISCONNECTED && session == null) {
+            return null;
+        }
+        Thread closing = closeSession(true);
+        network = null;
+        keepAwake.release();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+        setLinkState(DISCONNECTED, getString(R.string.disconnected), false);
+        return closing;
+    }
+
+    /**
+     * The process may die right after the app is swiped away. Give the logout
+     * a moment to reach the radio, or it keeps our session for about a minute.
+     */
+    private void disconnectAndWait() {
+        Thread closing = logOut();
+        if (closing != null) {
+            try {
+                closing.join(LOGOUT_WAIT_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    /**
+     * Closes the session in the background (logging out waits for the
+     * network). With releaseWifi the Wi-Fi request goes only after the
+     * logout went out on it.
+     */
+    private Thread closeSession(final boolean releaseWifi) {
+        final RadioSession s = session;
+        session = null;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                if (s != null) {
+                    s.close();
+                }
+                if (releaseWifi) {
+                    wifi.release();
+                }
+            }
+        }, "radio-close");
+        t.start();
+        return t;
+    }
+
+    private void setLinkState(int state, String message, boolean error) {
+        linkState = state;
+        lastMessage = message;
+        lastWasError = error;
+        if (state != DISCONNECTED) {
+            notification.update(message);
+        }
+        if (client != null) {
+            client.onLinkState(state, message, error);
+        }
+    }
+
+    /** At most one pending UI refresh for rig changes. */
+    private void postRigChanged() {
+        synchronized (this) {
+            if (rigChangePosted) {
+                return;
+            }
+            rigChangePosted = true;
+        }
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (RadioService.this) {
+                    rigChangePosted = false;
+                }
+                if (client != null) {
+                    client.onRigChanged();
+                }
+            }
+        });
+    }
+
+    private void onMain(Runnable r) {
+        main.post(r);
+    }
+}

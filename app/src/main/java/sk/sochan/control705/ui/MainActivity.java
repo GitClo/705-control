@@ -1,0 +1,670 @@
+package sk.sochan.control705.ui;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.text.InputType;
+import android.view.MenuItem;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.PopupMenu;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import sk.sochan.control705.R;
+import sk.sochan.control705.app.AppSettings;
+import sk.sochan.control705.app.CrashReports;
+import sk.sochan.control705.radio.Mode;
+import sk.sochan.control705.rig.Rig;
+import sk.sochan.control705.rig.RigState;
+import sk.sochan.control705.service.RadioService;
+import sk.sochan.control705.ui.panels.BandPanel;
+import sk.sochan.control705.ui.panels.CwPanel;
+import sk.sochan.control705.ui.panels.ModePanel;
+import sk.sochan.control705.ui.panels.Panel;
+import sk.sochan.control705.ui.panels.ReceivePanel;
+import sk.sochan.control705.ui.panels.ScopePanel;
+import sk.sochan.control705.ui.panels.TransmitPanel;
+import sk.sochan.control705.ui.views.DialView;
+import sk.sochan.control705.ui.views.FrequencyView;
+import sk.sochan.control705.ui.views.MeterView;
+import sk.sochan.control705.ui.views.SpectrumView;
+
+/** Main screen: VFO, meter, scope, tuning dial, the control tabs and PTT. */
+public class MainActivity extends Activity implements RadioService.Client, BandPanel.StepHost,
+        ReceivePanel.VolumeHost, ScopePanel.ScopeHost {
+
+    private static final int REQ_PERMISSIONS = 1;
+    private static final int REQ_ONBOARDING = 2;
+
+    private RadioService service;
+    private AppSettings settings;
+    private ConnectionStatus status;
+
+    private TextView title;
+    private ImageButton muteButton;
+    private TextView modeLabel;
+    private TextView txBadge;
+    private TextView vfoB;
+    private FrequencyView frequency;
+    private MeterView meter;
+    private SpectrumView spectrum;
+    private Button stepButton;
+    private Button pttButton;
+    private Button tuneButton;
+    private FrameLayout panelHolder;
+    private ScrollView panelScroll;
+    private final List<TextView> tabs = new ArrayList<>();
+    private final List<Panel> panels = new ArrayList<>();
+    private BandPanel bandPanel;
+    private ReceivePanel receivePanel;
+
+    private int step;
+    private boolean pttLatched;
+    private boolean connectWhenBound;
+
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            service = ((RadioService.LocalBinder) binder).service();
+            service.setClient(MainActivity.this);
+            receivePanel.showPhoneVolume(service.volume());
+            updateMuteIcon();
+            onRigChanged();
+            if (connectWhenBound) {
+                connectWhenBound = false;
+                connect();
+            }
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            service = null;
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        Ui.edgeToEdge(this, findViewById(R.id.root));
+        settings = new AppSettings(this);
+        step = settings.tuningStep();
+        status = new ConnectionStatus(this);
+
+        title = findViewById(R.id.title);
+        muteButton = findViewById(R.id.btn_mute);
+        modeLabel = findViewById(R.id.mode_label);
+        txBadge = findViewById(R.id.tx_badge);
+        vfoB = findViewById(R.id.vfo_b);
+        frequency = findViewById(R.id.freq);
+        meter = findViewById(R.id.meter);
+        spectrum = findViewById(R.id.spectrum);
+        stepButton = findViewById(R.id.btn_step);
+        pttButton = findViewById(R.id.btn_ptt);
+        tuneButton = findViewById(R.id.btn_tune);
+        panelHolder = findViewById(R.id.panel);
+        panelScroll = findViewById(R.id.panel_scroll);
+
+        setupTopBar();
+        setupTuning();
+        setupPtt();
+        setupTabs();
+        status.setOnAction(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onStatusAction();
+            }
+        });
+
+        bindService(new Intent(this, RadioService.class), connection, Context.BIND_AUTO_CREATE);
+        onLinkState(RadioService.DISCONNECTED, "", false);
+        if (!settings.onboarded()) {
+            startActivityForResult(new Intent(this, OnboardingActivity.class), REQ_ONBOARDING);
+        } else {
+            requestPermissionsIfNeeded();
+            showLastCrash();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_ONBOARDING && resultCode == RESULT_OK) {
+            if (service != null) {
+                connect();
+            } else {
+                connectWhenBound = true;
+            }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (settings.keepScreenOn()) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
+        if (service != null) {
+            service.setClient(this); // sends the link state again, settings may have changed
+            onRigChanged();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (service != null) {
+            service.setClient(null);
+            if (isFinishing()) {
+                service.disconnect();
+            }
+            unbindService(connection);
+        }
+        super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------
+    // Panel hosts
+
+    @Override
+    public Rig rig() {
+        return service != null ? service.rig() : null;
+    }
+
+    @Override
+    public int step() {
+        return step;
+    }
+
+    @Override
+    public void setStep(int hz) {
+        step = hz;
+        settings.setTuningStep(hz);
+        stepButton.setText(Ui.formatStep(hz));
+        bandPanel.showStep(hz);
+    }
+
+    @Override
+    public void setPhoneVolume(float volume) {
+        if (service != null) {
+            service.setVolume(volume);
+        }
+    }
+
+    @Override
+    public void clearSpectrum() {
+        spectrum.clear();
+    }
+
+    // ------------------------------------------------------------------
+    // Connection
+
+    private void connect() {
+        if (service == null) {
+            return;
+        }
+        if (!settings.isConfigured()) {
+            startActivity(new Intent(this, SettingsActivity.class));
+            return;
+        }
+        startForegroundService(new Intent(this, RadioService.class));
+        service.connect();
+    }
+
+    private void onStatusAction() {
+        if (service == null) {
+            return;
+        }
+        switch (status.action()) {
+            case ConnectionStatus.ACTION_CONNECT:
+                connect();
+                break;
+            case ConnectionStatus.ACTION_POWER_ON:
+                status.setSwitchingOn();
+                service.powerOn();
+                onRigChanged();
+                break;
+            default:
+                service.disconnect();
+                break;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Top bar, tuning, PTT
+
+    private void setupTopBar() {
+        muteButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (service != null) {
+                    service.setMuted(!service.isMuted());
+                    updateMuteIcon();
+                }
+            }
+        });
+        findViewById(R.id.btn_settings).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        });
+        findViewById(R.id.btn_power).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPowerMenu(v);
+            }
+        });
+    }
+
+    private void updateMuteIcon() {
+        boolean muted = service != null && service.isMuted();
+        muteButton.setImageResource(muted ? R.drawable.ic_volume_off : R.drawable.ic_volume);
+    }
+
+    private void showPowerMenu(View anchor) {
+        final int disconnect = 1;
+        final int powerOff = 2;
+        final int connect = 3;
+        final int diagnostics = 4;
+        final int powerOn = 5;
+        PopupMenu menu = new PopupMenu(this, anchor);
+        Rig r = rig();
+        if (service != null && service.linkState() != RadioService.DISCONNECTED) {
+            menu.getMenu().add(0, disconnect, 0, R.string.disconnect);
+            if (r != null && r.snapshot().poweredOn == RigState.NO) {
+                menu.getMenu().add(0, powerOn, 1, R.string.power_on);
+            } else {
+                menu.getMenu().add(0, powerOff, 1, R.string.power_off);
+            }
+        } else {
+            menu.getMenu().add(0, connect, 0, R.string.connect);
+        }
+        menu.getMenu().add(0, diagnostics, 2, R.string.menu_diagnostics);
+        menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem item) {
+                switch (item.getItemId()) {
+                    case disconnect:
+                        service.disconnect();
+                        return true;
+                    case powerOff:
+                        confirmPowerOff();
+                        return true;
+                    case connect:
+                        connect();
+                        return true;
+                    case diagnostics:
+                        startActivity(new Intent(MainActivity.this, DiagnosticsActivity.class));
+                        return true;
+                    case powerOn:
+                        status.setSwitchingOn();
+                        service.powerOn();
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+        menu.show();
+    }
+
+    private void confirmPowerOff() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.power_off)
+                .setMessage(R.string.power_off_confirm)
+                .setPositiveButton(R.string.power_off, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        if (service != null) {
+                            service.powerOff();
+                        }
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void setupTuning() {
+        frequency.setListener(new FrequencyView.Listener() {
+            @Override
+            public void onFrequencyDrag(long hz) {
+                Rig r = rig();
+                if (r != null) {
+                    r.setFrequency(hz);
+                }
+            }
+
+            @Override
+            public void onFrequencyTap() {
+                askFrequency();
+            }
+        });
+        spectrum.setListener(new SpectrumView.Listener() {
+            @Override
+            public void onTuneTo(long hz) {
+                Rig r = rig();
+                if (r != null) {
+                    r.setFrequency(Math.round(hz / (double) step) * step);
+                }
+            }
+
+            @Override
+            public void onTuneBy(long deltaHz) {
+                Rig r = rig();
+                if (r != null) {
+                    r.tuneBy(deltaHz);
+                }
+            }
+        });
+        ((DialView) findViewById(R.id.dial)).setListener(new DialView.Listener() {
+            @Override
+            public void onSteps(int n) {
+                Rig r = rig();
+                if (r != null && r.snapshot().frequency > 0) {
+                    r.setFrequency(Tuning.stepFrom(r.snapshot().frequency, step, n));
+                }
+            }
+        });
+        stepButton.setText(Ui.formatStep(step));
+        stepButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String[] labels = new String[BandPanel.STEPS.length];
+                for (int i = 0; i < labels.length; i++) {
+                    labels[i] = Ui.formatStep(BandPanel.STEPS[i]);
+                }
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.step)
+                        .setItems(labels, new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int which) {
+                                setStep(BandPanel.STEPS[which]);
+                            }
+                        })
+                        .show();
+            }
+        });
+    }
+
+    private void askFrequency() {
+        if (rig() == null) {
+            return;
+        }
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setHint(R.string.enter_frequency_hint);
+        input.setSingleLine(true);
+        FrameLayout box = new FrameLayout(this);
+        int p = Ui.dpi(this, 24);
+        box.setPadding(p, Ui.dpi(this, 8), p, 0);
+        box.addView(input);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.enter_frequency)
+                .setView(box)
+                .setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        long hz = Tuning.parseFrequency(input.getText().toString());
+                        Rig r = rig();
+                        if (hz > 0 && r != null) {
+                            r.setFrequency(hz);
+                        }
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+        input.requestFocus();
+    }
+
+    private void setupPtt() {
+        pttButton.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                if (rig() == null) {
+                    return false;
+                }
+                int action = e.getActionMasked();
+                if (settings.pttToggle()) {
+                    if (action == MotionEvent.ACTION_UP) {
+                        setPtt(!pttLatched);
+                    }
+                } else if (action == MotionEvent.ACTION_DOWN) {
+                    setPtt(true);
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    setPtt(false);
+                }
+                return true;
+            }
+        });
+        tuneButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Rig r = rig();
+                if (r != null) {
+                    r.setTuner(2);
+                }
+            }
+        });
+    }
+
+    private void setPtt(boolean on) {
+        if (on && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_PERMISSIONS);
+            return;
+        }
+        pttLatched = on;
+        // Selected: we asked for TX. Activated (red): the radio really transmits.
+        pttButton.setSelected(on);
+        service.ptt(on);
+    }
+
+    // ------------------------------------------------------------------
+    // Tabs
+
+    private void setupTabs() {
+        bandPanel = new BandPanel(this, this);
+        receivePanel = new ReceivePanel(this, this);
+        panels.add(new ModePanel(this, this));
+        panels.add(bandPanel);
+        panels.add(receivePanel);
+        panels.add(new TransmitPanel(this, this));
+        panels.add(new ScopePanel(this, this));
+        panels.add(new CwPanel(this, this));
+        int[] names = {R.string.tab_mode, R.string.tab_band, R.string.tab_rx, R.string.tab_tx, R.string.tab_scope,
+                R.string.tab_cw};
+
+        LinearLayout tabRow = findViewById(R.id.tabs);
+        for (int i = 0; i < names.length; i++) {
+            TextView t = Controls.chip(this, getString(names[i]));
+            t.setPadding(Ui.dpi(this, 16), 0, Ui.dpi(this, 16), 0);
+            final int index = i;
+            t.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    selectTab(index);
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            int m = Ui.dpi(this, 4);
+            lp.setMargins(m, m, m, m);
+            tabRow.addView(t, lp);
+            tabs.add(t);
+        }
+        selectTab(0);
+    }
+
+    private void selectTab(int index) {
+        for (int i = 0; i < tabs.size(); i++) {
+            tabs.get(i).setActivated(i == index);
+        }
+        panelHolder.removeAllViews();
+        panelHolder.addView(panels.get(index).view());
+        panelScroll.scrollTo(0, 0);
+    }
+
+    // ------------------------------------------------------------------
+    // RadioService.Client, main thread
+
+    @Override
+    public void onLinkState(int state, String message, boolean error) {
+        status.setLink(state, message, error);
+        if (state == RadioService.DISCONNECTED) {
+            pttLatched = false;
+            pttButton.setSelected(false);
+            pttButton.setActivated(false);
+        } else if (state == RadioService.CONNECTED) {
+            spectrum.clear();
+        }
+        Rig r = rig();
+        status.show(r != null ? r.snapshot() : null, settings.isConfigured());
+    }
+
+    @Override
+    public void onRigEvent(int event, String detail) {
+        int text;
+        switch (event) {
+            case Rig.EVENT_TUNER_MISSING:
+                text = R.string.event_tuner_missing;
+                break;
+            case Rig.EVENT_TX_REFUSED:
+                pttLatched = false;
+                pttButton.setSelected(false);
+                text = R.string.event_tx_refused;
+                break;
+            case Rig.EVENT_POWERED_OFF:
+                spectrum.clear();
+                text = R.string.event_powered_off;
+                break;
+            case Rig.EVENT_POWERED_ON:
+                text = R.string.event_powered_on;
+                break;
+            default:
+                text = R.string.event_refused;
+                break;
+        }
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void onSweep(byte[] pixels, long startHz, long endHz, int mode, boolean outOfRange) {
+        spectrum.addSweep(pixels, startHz, endHz, mode, outOfRange);
+    }
+
+    @Override
+    public void onRigChanged() {
+        Rig r = rig();
+        if (r == null) {
+            return;
+        }
+        RigState s = r.snapshot();
+        if (!s.radioName.isEmpty()) {
+            title.setText(s.radioName);
+        }
+        status.show(s, settings.isConfigured());
+        if (s.poweredOn == RigState.NO) {
+            frequency.setFrequency(0, false);
+            meter.setReceive(0, false);
+            txBadge.setVisibility(View.GONE);
+            return;
+        }
+        showVfo(s);
+        if (s.transmitting) {
+            meter.setTransmit(s.po, s.swr, s.alc);
+        } else {
+            meter.setReceive(s.sMeter, s.overflow);
+        }
+        spectrum.setVfo(s.frequency, s.mode, s.filterWidth, s.transmitting);
+        txBadge.setVisibility(s.transmitting ? View.VISIBLE : View.GONE);
+        pttButton.setActivated(s.transmitting);
+        pttButton.setSelected(s.pttRequested || pttLatched);
+        tuneButton.setVisibility(s.tunerAvailable == RigState.YES ? View.VISIBLE : View.GONE);
+        tuneButton.setActivated(s.tuner == 2);
+        for (Panel p : panels) {
+            p.update(s);
+        }
+    }
+
+    private void showVfo(RigState s) {
+        frequency.setFrequency(s.frequency, s.transmitting);
+        String mode = "";
+        if (s.mode >= 0) {
+            mode = Mode.name(s.mode) + (s.dataMode ? "-D" : "") + "  FIL" + s.filter;
+            if (s.filterWidth > 0 && Mode.hasPassband(s.mode)) {
+                mode += String.format(Locale.US, "  %.1f kHz", s.filterWidth / 1000f);
+            }
+        }
+        modeLabel.setText(mode);
+        String other = s.otherFrequency > 0 ? "B " + Ui.formatFreq(s.otherFrequency) : "";
+        if (s.split) {
+            other = "SPLIT  " + other;
+        } else if (s.duplex == 1) {
+            other = "DUP−  " + other;
+        } else if (s.duplex == 2) {
+            other = "DUP+  " + other;
+        }
+        vfoB.setText(other);
+    }
+
+    // ------------------------------------------------------------------
+    // Start-up
+
+    private void requestPermissionsIfNeeded() {
+        List<String> missing = new ArrayList<>();
+        for (String p : new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}) {
+            if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) {
+                missing.add(p);
+            }
+        }
+        if (!missing.isEmpty()) {
+            requestPermissions(missing.toArray(new String[0]), REQ_PERMISSIONS);
+        }
+    }
+
+    /** If the app crashed last time, offers the report once. */
+    private void showLastCrash() {
+        final String report = CrashReports.takeLast(this);
+        if (report == null) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.crash_title)
+                .setMessage(getString(R.string.crash_message) + "\n\n"
+                        + (report.length() > 4000 ? report.substring(0, 4000) + "…" : report))
+                .setPositiveButton(R.string.diag_copy, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        ClipboardManager cm = getSystemService(ClipboardManager.class);
+                        cm.setPrimaryClip(ClipData.newPlainText("crash", report));
+                        Toast.makeText(MainActivity.this, R.string.diag_copied, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+}

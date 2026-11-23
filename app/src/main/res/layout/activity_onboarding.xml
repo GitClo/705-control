@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/md_surface"
+    android:orientation="vertical">
+
+    <ViewFlipper
+        android:id="@+id/pages"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- 1: welcome -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp">
+
+            <ImageView
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:contentDescription="@string/app_name"
+                android:src="@mipmap/ic_launcher" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:text="@string/app_name"
+                android:textColor="@color/md_on_surface"
+                android:textSize="32sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="@string/onb_welcome_title"
+                android:textAppearance="@style/TitleSmall"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/onb_welcome_text"
+                android:textAppearance="@style/BodyMedium"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- 2: radio setup -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <TextView
+                    style="@style/OnbTitle"
+                    android:text="@string/onb_radio_title" />
+
+                <TextView
+                    style="@style/OnbStep"
+                    android:text="@string/onb_radio_step1" />
+
+                <TextView
+                    style="@style/OnbStep"
+                    android:text="@string/onb_radio_step2" />
+
+                <TextView
+                    style="@style/OnbStep"
+                    android:text="@string/onb_radio_step3" />
+
+                <TextView
+                    style="@style/OnbStep"
+                    android:text="@string/onb_radio_step4" />
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- 3: connection -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <TextView
+                    style="@style/OnbTitle"
+                    android:text="@string/onb_connection_title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingMultiplier="1.2"
+                    android:text="@string/onb_connection_text"
+                    android:textAppearance="@style/BodyMedium" />
+
+                <Button
+                    android:id="@+id/use_ap"
+                    style="@style/TonalButton"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/onb_use_ap" />
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="@string/radio_host" />
+
+                <EditText
+                    android:id="@+id/radio_host"
+                    style="@style/Field"
+                    android:hint="192.168.1.50"
+                    android:inputType="textUri" />
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="@string/radio_user" />
+
+                <EditText
+                    android:id="@+id/radio_user"
+                    style="@style/Field"
+                    android:inputType="text" />
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="@string/radio_password" />
+
+                <EditText
+                    android:id="@+id/radio_password"
+                    style="@style/Field"
+                    android:inputType="textPassword" />
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- 4: permissions -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                style="@style/OnbTitle"
+                android:text="@string/onb_permissions_title" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/onb_permissions_text"
+                android:textAppearance="@style/BodyMedium"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/grant"
+                style="@style/TonalButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="24dp"
+                android:text="@string/onb_grant" />
+
+            <Button
+                android:id="@+id/battery"
+                style="@style/OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp"
+                android:text="@string/battery_optimization" />
+        </LinearLayout>
+    </ViewFlipper>
+
+    <LinearLayout
+        android:id="@+id/dots"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <Button
+            android:id="@+id/back"
+            style="@style/OutlinedButton"
+            android:text="@string/onb_back" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/next"
+            style="@style/FilledButton"
+            android:text="@string/onb_next" />
+    </LinearLayout>
+</LinearLayout>

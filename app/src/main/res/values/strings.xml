@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">705 Control</string>
+    <string name="notification_channel">Radio connection</string>
+
+    <!-- Main screen -->
+    <string name="connect">Connect</string>
+    <string name="connecting">Connecting…</string>
+    <string name="cancel">Cancel</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="tune">TUNE</string>
+    <string name="ptt">PTT</string>
+    <string name="tx">TX</string>
+    <string name="mute">Mute</string>
+    <string name="power">Radio</string>
+    <string name="ok">OK</string>
+    <string name="not_configured">Enter the radio\'s IP address, user name and password in Settings first.</string>
+    <string name="disconnected_hint">The phone must be on the same Wi-Fi as the radio, or on the radio\'s own access point.</string>
+    <string name="waiting_for_radio">Waiting for the radio to answer…</string>
+    <string name="radio_is_off">The radio is switched off (standby).</string>
+    <string name="power_on">Switch on</string>
+    <string name="switching_on">Switching on… the radio takes a few seconds to start.</string>
+    <string name="enter_frequency">Frequency</string>
+    <string name="enter_frequency_hint">MHz (14.074) or kHz (7074)</string>
+    <string name="step">Tuning step</string>
+    <string name="supply_external">%1$.1f V, external</string>
+    <string name="supply_battery">%1$.1f V, battery</string>
+
+    <!-- Tabs -->
+    <string name="tab_mode">Mode</string>
+    <string name="tab_band">Band / VFO</string>
+    <string name="tab_rx">Receive</string>
+    <string name="tab_tx">Transmit</string>
+    <string name="tab_scope">Scope</string>
+    <string name="tab_cw">CW</string>
+
+    <!-- Events -->
+    <string name="event_tuner_missing">No antenna tuner (AH-705) is connected.</string>
+    <string name="event_tx_refused">The radio does not transmit here. Band or mode not allowed?</string>
+    <string name="event_refused">The radio rejected that setting.</string>
+    <string name="event_powered_off">Radio switched off.</string>
+    <string name="event_powered_on">Radio is on.</string>
+
+    <!-- Power menu -->
+    <string name="power_off">Switch radio off</string>
+    <string name="power_off_confirm">The radio goes to standby. Its Wi-Fi stays on, so you can switch it on again from here.</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_diagnostics">Diagnostics</string>
+
+    <!-- Link -->
+    <string name="waiting_wifi">Waiting for Wi-Fi…</string>
+    <string name="wifi_unavailable">The phone is not connected to Wi-Fi.</string>
+    <string name="wifi_lost">Wi-Fi connection lost</string>
+    <string name="reconnecting">Reconnecting (%1$d)… %2$s</string>
+    <string name="disconnected">Disconnected</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="section_radio">Radio</string>
+    <string name="wifi_help">Connect the phone to Wi-Fi as usual in Android: either the network the radio is on (e.g. your home Wi-Fi) or the radio\'s own access point. The app uses Wi-Fi even when it has no internet.</string>
+    <string name="radio_host">Radio IP address</string>
+    <string name="radio_host_hint">Radio access point: 192.168.59.1</string>
+    <string name="radio_port">Control port</string>
+    <string name="radio_user">User name (Network User1 ID)</string>
+    <string name="radio_password">Password (Network User1 Password)</string>
+    <string name="radio_help">On the IC-705: MENU › SET › WLAN Set › Remote Settings. Network Control must be ON. On your home Wi-Fi use the IP address your router gave the radio.</string>
+    <string name="section_audio">Audio</string>
+    <string name="sample_rate">Sample rate (RX and TX)</string>
+    <string name="tx_latency">TX buffer in the radio (ms)</string>
+    <string name="section_phone">Phone</string>
+    <string name="keep_screen_on">Keep the screen on</string>
+    <string name="ptt_toggle">Tap PTT to switch TX on and off (instead of holding it)</string>
+    <string name="battery_optimization">Turn off battery optimization for the app</string>
+    <string name="battery_already">Battery optimization is already off</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved. New settings apply on the next connection.</string>
+    <string name="show_onboarding">Show the introduction again</string>
+
+    <!-- Onboarding -->
+    <string name="onb_welcome_title">Your IC-705, over Wi-Fi</string>
+    <string name="onb_welcome_text">Tune, watch the waterfall, listen and talk through your phone. No cables, no computer: the app talks to the radio\'s built-in network server.</string>
+    <string name="onb_radio_title">Set up the radio</string>
+    <string name="onb_radio_step1">MENU › SET › WLAN Set › Connection Type: <b>Station</b> to join your Wi-Fi, or <b>Access Point</b> for the radio\'s own network.</string>
+    <string name="onb_radio_step2">WLAN Set › Remote Settings › <b>Network Control: ON</b>.</string>
+    <string name="onb_radio_step3">Remote Settings › <b>Network User1</b>: set an ID and a password. You will enter them on the next page.</string>
+    <string name="onb_radio_step4">Connect the phone to the same Wi-Fi (or to the radio\'s access point) in Android settings.</string>
+    <string name="onb_connection_title">Connect to the radio</string>
+    <string name="onb_connection_text">The radio\'s own access point is always 192.168.59.1. On your home Wi-Fi, look up the radio in your router.</string>
+    <string name="onb_use_ap">Use the radio access point</string>
+    <string name="onb_permissions_title">Almost done</string>
+    <string name="onb_permissions_text">The microphone is used only while you hold PTT. Notifications keep the connection running with the screen off.</string>
+    <string name="onb_grant">Allow microphone and notifications</string>
+    <string name="onb_granted">Permissions granted</string>
+    <string name="onb_next">Next</string>
+    <string name="onb_back">Back</string>
+    <string name="onb_finish">Connect</string>
+    <string name="onb_missing_fields">Fill in the IP address and user name.</string>
+
+    <!-- Diagnostics -->
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_send_hint">CI-V in hex, e.g. 03 or fe fe a4 e0 03 fd</string>
+    <string name="diag_send">Send</string>
+    <string name="diag_probe">Run probe</string>
+    <string name="diag_copy">Copy</string>
+    <string name="diag_clear">Clear</string>
+    <string name="diag_copied">Copied</string>
+    <string name="crash_title">The app crashed last time</string>
+    <string name="crash_message">Please send this report to the developer.</string>
+
+    <string-array name="sample_rates">
+        <item>48000</item>
+        <item>24000</item>
+        <item>16000</item>
+        <item>8000</item>
+    </string-array>
+
+    <!-- Radio test -->
+    <string name="test_title">Radio test</string>
+    <string name="test_open">Guided radio test</string>
+    <string name="test_counter">Step %1$d of %2$d</string>
+    <string name="test_run">Run</string>
+    <string name="test_run_again">Run again</string>
+    <string name="test_skip">Skip</string>
+    <string name="test_next">Next</string>
+    <string name="test_save">Save and share</string>
+    <string name="test_share">Send the test log</string>
+    <string name="test_saved">Saved to Downloads</string>
+    <string name="test_transmit">Transmit</string>
+    <string name="test_not_started">Run the first step first</string>
+    <string name="test_notes_hint">Notes: battery or external DC, what the LED did, the radio\'s power-off settings, anything odd</string>
+
+    <string name="test_start_title">Start</string>
+    <string name="test_start_text">This test maps how your radio really answers, step by step, and saves a log you can send. It uses its own connection, the app\'s connection is closed meanwhile.\n\nSwitch the radio on normally and keep the phone on the same Wi-Fi as the radio. Then tap Run.</string>
+    <string name="test_readout_title">Readout</string>
+    <string name="test_readout_text">Leave the radio as it is. Run reads about 50 settings and meters, one by one, and logs every answer and refusal.</string>
+    <string name="test_knob_title">Changes on the radio</string>
+    <string name="test_knob_text">Tap Run, then within 15 seconds turn the main dial a bit and press MODE once on the radio. The log shows what the radio sends by itself.</string>
+    <string name="test_fm_title">USB mode</string>
+    <string name="test_fm_text">Switch the radio to USB by hand, on a HF band (e.g. 14.074 MHz), then tap Run. The readout is repeated to see what the radio refuses in SSB.</string>
+    <string name="test_ptt_blocked_title">PTT where TX is not allowed</string>
+    <string name="test_ptt_blocked_text">Tune the radio to a broadcast FM station in WFM, e.g. 100.0 MHz, where it can\'t transmit. Run asks for TX for about 1.5 seconds and logs what the radio reports.</string>
+    <string name="test_ptt_real_title">PTT on an amateur band (optional)</string>
+    <string name="test_ptt_real_text">This one really transmits for about 1.5 seconds, so it must be inside an amateur band (e.g. 144–146 or 430–440 MHz in FM). Only into a dummy load, or on air if you hold a licence: lowest power, a free frequency. Otherwise tap Skip.</string>
+    <string name="test_ptt_real_confirm">The radio will transmit for about 1.5 seconds on its current frequency. Dummy load or a licence, lowest power?</string>
+    <string name="test_supply_title">Power supply</string>
+    <string name="test_supply_text">Run reads the supply voltage and current. Write in the notes at the end whether the radio runs on its battery or on external DC.</string>
+    <string name="test_app_off_title">Power off from the app</string>
+    <string name="test_app_off_text">Run sends power off (18 00) and watches the radio for 90 seconds. Note what the LED does.</string>
+    <string name="test_app_on_title">Power on from the app</string>
+    <string name="test_app_on_text">Run sends power on (18 01), twice in different ways if needed, and watches for 90 seconds. If the radio stays off, that\'s a useful result too.</string>
+    <string name="test_key_off_title">Off with the POWER button</string>
+    <string name="test_key_off_text">If the radio is off, switch it on by hand and wait until it\'s up. Then tap Run and switch it off with its POWER button. The test watches for 90 seconds.</string>
+    <string name="test_key_on_title">On with the POWER button</string>
+    <string name="test_key_on_text">Tap Run, then switch the radio on with its POWER button. The test watches for 90 seconds and reconnects when it can.</string>
+    <string name="test_done_title">Done</string>
+    <string name="test_done_text">Add notes if you have any, then save. The log goes to Downloads and the share menu opens, so you can send it right away.</string>
+</resources>
