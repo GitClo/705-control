@@ -34,6 +34,7 @@ public class SpectrumView extends View {
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint grid = new Paint();
     private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint labelBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint marker = new Paint();
     private final Paint passband = new Paint();
     private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -75,8 +76,11 @@ public class SpectrumView extends View {
         fill.setAlpha(60);
         grid.setColor(context.getColor(R.color.md_outline_variant));
         grid.setStrokeWidth(1);
-        label.setColor(context.getColor(R.color.md_on_surface_variant));
+        label.setColor(context.getColor(R.color.md_on_surface));
         label.setTextSize(Ui.sp(context, 10));
+        // Keeps the labels readable over signal peaks
+        labelBackground.setColor(context.getColor(R.color.md_surface));
+        labelBackground.setAlpha(190);
         marker.setColor(context.getColor(R.color.tx_red));
         marker.setStrokeWidth(Ui.dp(context, 1.5f));
         passband.setColor(Color.WHITE);
@@ -245,9 +249,7 @@ public class SpectrumView extends View {
         if (endHz > startHz) {
             for (int i = 1; i < 5; i++) {
                 long hz = startHz + (endHz - startHz) * i / 5;
-                String s = Ui.formatMHz(hz);
-                float x = w * i / 5f - label.measureText(s) / 2;
-                c.drawText(s, x, sh - Ui.dp(getContext(), 4), label);
+                drawLabel(c, Ui.formatMHz(hz), w * i / 5f, sh - Ui.dp(getContext(), 4));
             }
         }
         if (outOfRange) {
@@ -257,6 +259,16 @@ public class SpectrumView extends View {
             String s = "Waiting for scope data…";
             c.drawText(s, (w - label.measureText(s)) / 2, sh / 2, label);
         }
+    }
+
+    /** Text centred on x, on a rounded backdrop. */
+    private void drawLabel(Canvas c, String text, float x, float baseline) {
+        float half = label.measureText(text) / 2;
+        float pad = Ui.dp(getContext(), 3);
+        Paint.FontMetrics fm = label.getFontMetrics();
+        c.drawRoundRect(x - half - pad, baseline + fm.ascent - pad / 2, x + half + pad, baseline + fm.descent + pad / 2,
+                pad, pad, labelBackground);
+        c.drawText(text, x - half, baseline, label);
     }
 
     private int defaultWidth() {
