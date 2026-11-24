@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
+import sk.sochan.control705.radio.Region;
 import sk.sochan.control705.radiotest.RadioTestActivity;
 
 /** Radio address and login, audio and phone options, and the way to the tools. */
@@ -22,6 +23,7 @@ public class SettingsActivity extends Activity {
     private EditText radioPort;
     private EditText radioUser;
     private EditText radioPassword;
+    private Spinner region;
     private Spinner sampleRate;
     private EditText txLatency;
     private Switch keepScreenOn;
@@ -39,6 +41,7 @@ public class SettingsActivity extends Activity {
         radioPort = findViewById(R.id.radio_port);
         radioUser = findViewById(R.id.radio_user);
         radioPassword = findViewById(R.id.radio_password);
+        region = findViewById(R.id.region);
         sampleRate = findViewById(R.id.sample_rate);
         txLatency = findViewById(R.id.tx_latency);
         keepScreenOn = findViewById(R.id.keep_screen_on);
@@ -48,6 +51,7 @@ public class SettingsActivity extends Activity {
         radioPort.setText(settings.radioPort());
         radioUser.setText(settings.radioUser());
         radioPassword.setText(settings.radioPassword());
+        region.setSelection(settings.region().ordinal());
         txLatency.setText(settings.txLatency());
         keepScreenOn.setChecked(settings.keepScreenOn());
         pttToggle.setChecked(settings.pttToggle());
@@ -89,6 +93,7 @@ public class SettingsActivity extends Activity {
                 radioUser.getText().toString(), radioPassword.getText().toString(),
                 sampleRate.getSelectedItem().toString(), txLatency.getText().toString(),
                 keepScreenOn.isChecked(), pttToggle.isChecked());
+        settings.setRegion(Region.values()[region.getSelectedItemPosition()]);
         Toast.makeText(this, R.string.saved, Toast.LENGTH_LONG).show();
         finish();
     }

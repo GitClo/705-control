@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import sk.sochan.control705.lan.ConnectionSettings;
+import sk.sochan.control705.radio.Region;
 
 /** Everything the user can set, kept in SharedPreferences. */
 public final class AppSettings {
@@ -18,6 +19,7 @@ public final class AppSettings {
     private static final String KEEP_SCREEN_ON = "keepScreenOn";
     private static final String PTT_TOGGLE = "pttToggle";
     private static final String TUNING_STEP = "tuningStep";
+    private static final String REGION = "iaruRegion";
     private static final String ONBOARDED = "onboarded";
 
     public static final String DEFAULT_PORT = "50001";
@@ -68,6 +70,14 @@ public final class AppSettings {
 
     public void setTuningStep(int hz) {
         prefs.edit().putInt(TUNING_STEP, hz).apply();
+    }
+
+    public Region region() {
+        return Region.of(prefs.getInt(REGION, 1));
+    }
+
+    public void setRegion(Region region) {
+        prefs.edit().putInt(REGION, region.number()).apply();
     }
 
     public boolean onboarded() {

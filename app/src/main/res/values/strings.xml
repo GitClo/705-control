@@ -64,6 +64,7 @@
     <string name="radio_port">Control port</string>
     <string name="radio_user">User name (Network User1 ID)</string>
     <string name="radio_password">Password (Network User1 Password)</string>
+    <string name="region">IARU region (band edges)</string>
     <string name="radio_help">On the IC-705: MENU › SET › WLAN Set › Remote Settings. Network Control must be ON. On your home Wi-Fi use the IP address your router gave the radio.</string>
     <string name="section_audio">Audio</string>
     <string name="sample_rate">Sample rate (RX and TX)</string>
@@ -74,7 +75,7 @@
     <string name="battery_optimization">Turn off battery optimization for the app</string>
     <string name="battery_already">Battery optimization is already off</string>
     <string name="save">Save</string>
-    <string name="saved">Saved. New settings apply on the next connection.</string>
+    <string name="saved">Saved. Connection settings apply on the next connection.</string>
     <string name="show_onboarding">Show the introduction again</string>
 
     <!-- Onboarding -->
@@ -107,6 +108,13 @@
     <string name="diag_copied">Copied</string>
     <string name="crash_title">The app crashed last time</string>
     <string name="crash_message">Please send this report to the developer.</string>
+
+    <!-- In Region order: item i is region i + 1 -->
+    <string-array name="regions">
+        <item>Region 1: Europe, Africa, Middle East</item>
+        <item>Region 2: the Americas</item>
+        <item>Region 3: Asia and the Pacific</item>
+    </string-array>
 
     <string-array name="sample_rates">
         <item>48000</item>

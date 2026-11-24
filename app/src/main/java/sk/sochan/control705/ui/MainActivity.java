@@ -169,6 +169,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         } else {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
+        bandPanel.setRegion(settings.region());
         if (service != null) {
             service.setClient(this); // sends the link state again, settings may have changed
             onRigChanged();

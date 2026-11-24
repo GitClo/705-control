@@ -143,6 +143,16 @@
                     android:id="@+id/radio_password"
                     style="@style/Field"
                     android:inputType="textPassword" />
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:text="@string/region" />
+
+                <Spinner
+                    android:id="@+id/region"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:entries="@array/regions" />
             </LinearLayout>
         </ScrollView>
 

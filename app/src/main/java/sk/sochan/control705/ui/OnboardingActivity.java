@@ -9,12 +9,14 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.Toast;
 import android.widget.ViewFlipper;
 
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
 import sk.sochan.control705.lan.ConnectionSettings;
+import sk.sochan.control705.radio.Region;
 
 /**
  * First start: what the app does, how to set up the radio, the radio's
@@ -35,6 +37,7 @@ public class OnboardingActivity extends Activity {
     private EditText host;
     private EditText user;
     private EditText password;
+    private Spinner region;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,6 +54,8 @@ public class OnboardingActivity extends Activity {
         host = findViewById(R.id.radio_host);
         user = findViewById(R.id.radio_user);
         password = findViewById(R.id.radio_password);
+        region = findViewById(R.id.region);
+        region.setSelection(settings.region().ordinal());
 
         if (settings.isConfigured()) {
             host.setText(settings.radioHost());
@@ -120,6 +125,7 @@ public class OnboardingActivity extends Activity {
                 return;
             }
             settings.saveRadio(host.getText().toString(), user.getText().toString(), password.getText().toString());
+            settings.setRegion(Region.values()[region.getSelectedItemPosition()]);
         }
         if (page == pages.getChildCount() - 1) {
             settings.setOnboarded();

@@ -33,7 +33,9 @@ app/src/main/java/sk/sochan/control705/
               Credentials, SentPackets, MissingPackets, RadioInfo, SocketBinder
   civ/        CivFrame, FrameSplitter, Bcd, Hex
   radio/      IC-705 knowledge: Commands (CI-V bodies + constants), Mode, Level
-              (enum, 14 xx), Function (enum, 16 xx), Band, FilterWidth, MeterScale
+              (enum, 14 xx), Function (enum, 16 xx), Band (edges per IARU
+              Region, user picks it in onboarding/settings), FilterWidth,
+              MeterScale
   rig/        Rig (monitor facade), RigState, CommandQueue, Command, Keys,
               Poller, StateDecoder, ScopeAssembler
   service/    RadioService (foreground, reconnect), RadioSession (link+rig+audio),
@@ -126,6 +128,7 @@ must stay that way, so they run in JVM tests.
 
 - `civ/CivTest`, `lan/LanTest` (obfuscation vectors, seq tracking, ping),
   `rig/StateDecoderTest` (real frames from his logs), `rig/ScopeAssemblerTest`,
+  `radio/BandTest` (band edges per region),
   `rig/RigTest` against `rig/FakeIc705` (behaves like the measured radio:
   echo, FM refusals, standby FA, PTT=1 with Po/Id 0 when refused, deaf
   session).
