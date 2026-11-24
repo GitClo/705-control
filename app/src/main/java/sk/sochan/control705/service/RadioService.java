@@ -11,10 +11,18 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
+import sk.sochan.control705.audio.RxRecorder;
 import sk.sochan.control705.log.DiagLog;
+import sk.sochan.control705.radio.Mode;
 import sk.sochan.control705.rig.Rig;
+import sk.sochan.control705.rig.RigState;
 
 /**
  * Keeps the connection to the radio alive with the screen off: a foreground
@@ -74,6 +82,7 @@ public class RadioService extends Service {
     private int reconnects;
     private long connectedAt;
     private boolean muted;
+    private RxRecorder recorder;
     private float volume = 1f;
     private boolean rigChangePosted;
 
@@ -91,6 +100,7 @@ public class RadioService extends Service {
         super.onCreate();
         notification = new StatusNotification(this);
         keepAwake = new KeepAwake(this);
+        recorder = new RxRecorder(this);
         wifi = new WifiNetwork(this, main, new WifiNetwork.Listener() {
             @Override
             public void onAvailable(Network n) {
@@ -195,6 +205,34 @@ public class RadioService extends Service {
         }
     }
 
+    public boolean isRecording() {
+        return recorder.isRecording();
+    }
+
+    /**
+     * Records the receive audio; the file name tells when, where and what,
+     * e.g. 705_20261129-004512_439.583300_FM. Returns the file name.
+     */
+    public String startRecording() throws IOException {
+        StringBuilder name = new StringBuilder("705_")
+                .append(new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()));
+        Rig r = rig();
+        RigState st = r != null ? r.snapshot() : null;
+        if (st != null && st.frequency > 0) {
+            name.append(String.format(Locale.US, "_%.6f", st.frequency / 1e6));
+            if (st.mode >= 0) {
+                name.append('_').append(Mode.name(st.mode)).append(st.dataMode ? "-D" : "");
+            }
+        }
+        recorder.start(name.toString(), new AppSettings(this).connection().sampleRate);
+        return name + ".wav";
+    }
+
+    /** Returns the file name, or null if nothing was recording. */
+    public String stopRecording() {
+        return recorder.stop();
+    }
+
     /** PTT, with the phone's microphone when it may be used. */
     public void ptt(boolean on) {
         if (session != null) {
@@ -262,7 +300,7 @@ public class RadioService extends Service {
 
     private void startSession(Network n) {
         final RadioSession[] self = new RadioSession[1];
-        RadioSession s = new RadioSession(new AppSettings(this).connection(), WifiNetwork.binderFor(n),
+        RadioSession s = new RadioSession(new AppSettings(this).connection(), WifiNetwork.binderFor(n), recorder,
                 new RadioSession.Listener() {
                     @Override
                     public void onProgress(final String message) {
@@ -386,6 +424,7 @@ public class RadioService extends Service {
         if (linkState == DISCONNECTED && session == null) {
             return null;
         }
+        recorder.stop();
         Thread closing = closeSession(true);
         network = null;
         keepAwake.release();

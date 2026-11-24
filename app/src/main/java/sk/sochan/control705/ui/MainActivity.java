@@ -29,6 +29,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -54,7 +55,7 @@ import sk.sochan.control705.ui.views.SpectrumView;
 
 /** Main screen: VFO, meter, scope, tuning dial, the control tabs and PTT. */
 public class MainActivity extends Activity implements RadioService.Client, BandPanel.StepHost,
-        ReceivePanel.VolumeHost, ScopePanel.ScopeHost {
+        ReceivePanel.PhoneAudioHost, ScopePanel.ScopeHost {
 
     private static final int REQ_PERMISSIONS = 1;
     private static final int REQ_ONBOARDING = 2;
@@ -67,6 +68,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     private ImageButton muteButton;
     private TextView modeLabel;
     private TextView txBadge;
+    private TextView recBadge;
     private TextView vfoB;
     private FrequencyView frequency;
     private MeterView meter;
@@ -91,6 +93,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
             service = ((RadioService.LocalBinder) binder).service();
             service.setClient(MainActivity.this);
             receivePanel.showPhoneVolume(service.volume());
+            showRecording();
             updateMuteIcon();
             onRigChanged();
             if (connectWhenBound) {
@@ -118,6 +121,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         muteButton = findViewById(R.id.btn_mute);
         modeLabel = findViewById(R.id.mode_label);
         txBadge = findViewById(R.id.tx_badge);
+        recBadge = findViewById(R.id.rec_badge);
         vfoB = findViewById(R.id.vfo_b);
         frequency = findViewById(R.id.freq);
         meter = findViewById(R.id.meter);
@@ -212,6 +216,34 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     public void setPhoneVolume(float volume) {
         if (service != null) {
             service.setVolume(volume);
+        }
+    }
+
+    private void showRecording() {
+        boolean on = isRecording();
+        receivePanel.showRecording(on);
+        recBadge.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    @Override
+    public boolean isRecording() {
+        return service != null && service.isRecording();
+    }
+
+    @Override
+    public void setRecording(boolean on) {
+        if (service == null) {
+            return;
+        }
+        try {
+            String file = on ? service.startRecording() : service.stopRecording();
+            showRecording();
+            if (file != null) {
+                Toast.makeText(this, getString(on ? R.string.recording : R.string.recorded, file),
+                        Toast.LENGTH_LONG).show();
+            }
+        } catch (IOException e) {
+            Toast.makeText(this, getString(R.string.recording_failed, e.getMessage()), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -534,6 +566,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     @Override
     public void onLinkState(int state, String message, boolean error) {
         status.setLink(state, message, error);
+        showRecording(); // logging out ends a recording
         if (state == RadioService.DISCONNECTED) {
             pttLatched = false;
             pttButton.setSelected(false);

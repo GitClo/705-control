@@ -10,6 +10,7 @@
     <string name="tune">TUNE</string>
     <string name="ptt">PTT</string>
     <string name="tx">TX</string>
+    <string name="rec" translatable="false">● REC</string>
     <string name="mute">Mute</string>
     <string name="power">Radio</string>
     <string name="ok">OK</string>
@@ -75,6 +76,9 @@
     <string name="battery_optimization">Turn off battery optimization for the app</string>
     <string name="battery_already">Battery optimization is already off</string>
     <string name="save">Save</string>
+    <string name="recording">Recording %1$s</string>
+    <string name="recorded">Saved to Downloads/705 Control/%1$s</string>
+    <string name="recording_failed">Cannot record: %1$s</string>
     <string name="saved">Saved. Connection settings apply on the next connection.</string>
     <string name="show_onboarding">Show the introduction again</string>
 

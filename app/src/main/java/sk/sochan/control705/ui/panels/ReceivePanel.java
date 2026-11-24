@@ -8,12 +8,16 @@ import sk.sochan.control705.rig.Rig;
 import sk.sochan.control705.rig.RigState;
 import sk.sochan.control705.ui.Controls;
 
-/** Gains, preamp and attenuator, AGC, noise blanker and reduction, notch, phone volume. */
+/** Gains, preamp and attenuator, AGC, noise blanker and reduction, notch, phone volume and recording. */
 public final class ReceivePanel extends Panel {
 
-    /** The phone's own volume lives in the service, not the radio. */
-    public interface VolumeHost extends Host {
+    /** The phone's own volume and the recording live in the service, not the radio. */
+    public interface PhoneAudioHost extends Host {
         void setPhoneVolume(float volume);
+
+        boolean isRecording();
+
+        void setRecording(boolean on);
     }
 
     private final Controls.Slider afGain;
@@ -25,8 +29,9 @@ public final class ReceivePanel extends Panel {
     private final Controls.Slider nbLevel;
     private final Controls.Slider nrLevel;
     private final Controls.Slider phoneVolume;
+    private final Controls.ChipGroup record;
 
-    public ReceivePanel(Context context, final VolumeHost host) {
+    public ReceivePanel(Context context, final PhoneAudioHost host) {
         super(context, host);
         Controls.title(view, "Gain");
         afGain = Controls.slider(view, "AF (radio)", 255, Controls.PERCENT, levelSetter(Level.AF_GAIN));
@@ -83,6 +88,16 @@ public final class ReceivePanel extends Panel {
                 host.setPhoneVolume(v / 100f);
             }
         });
+        record = Controls.chips(view, 4, new String[]{"REC"}, new Controls.OnChip() {
+            @Override
+            public void onChip(int i) {
+                host.setRecording(!host.isRecording());
+            }
+        });
+    }
+
+    public void showRecording(boolean on) {
+        record.setChecked(0, on);
     }
 
     public void showPhoneVolume(float volume) {

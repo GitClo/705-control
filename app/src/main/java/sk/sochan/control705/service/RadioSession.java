@@ -1,6 +1,7 @@
 package sk.sochan.control705.service;
 
 import sk.sochan.control705.audio.RxAudio;
+import sk.sochan.control705.audio.RxRecorder;
 import sk.sochan.control705.audio.TxAudio;
 import sk.sochan.control705.lan.ConnectionSettings;
 import sk.sochan.control705.lan.LanConnection;
@@ -30,7 +31,9 @@ final class RadioSession {
     private final RxAudio rxAudio;
     private final TxAudio txAudio;
 
-    RadioSession(ConnectionSettings settings, SocketBinder binder, final Listener listener) {
+    /** recorder belongs to the service: a recording goes on across reconnects. */
+    RadioSession(ConnectionSettings settings, SocketBinder binder, final RxRecorder recorder,
+                 final Listener listener) {
         rxAudio = new RxAudio(settings.sampleRate);
         link = new LanConnection(settings, binder, new LanConnection.Listener() {
             @Override
@@ -57,6 +60,7 @@ final class RadioSession {
             @Override
             public void onRxAudio(byte[] pcm) {
                 rxAudio.play(pcm);
+                recorder.write(pcm);
             }
         });
         rig = new Rig(new Rig.Sender() {
