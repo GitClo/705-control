@@ -111,26 +111,31 @@ public class RadioTestActivity extends Activity {
     private static final int STEP_PTT_BLOCKED = 4;
     private static final int STEP_PTT_REAL = 5;
     private static final int STEP_SUPPLY = 6;
-    private static final int STEP_APP_OFF = 7;
-    private static final int STEP_APP_ON = 8;
-    private static final int STEP_KEY_OFF = 9;
-    private static final int STEP_KEY_ON = 10;
-    private static final int STEP_DONE = 11;
+    private static final int STEP_POWER_SCALE = 7;
+    private static final int STEP_APP_OFF = 8;
+    private static final int STEP_APP_ON = 9;
+    private static final int STEP_KEY_OFF = 10;
+    private static final int STEP_KEY_ON = 11;
+    private static final int STEP_DONE = 12;
 
     private static final int[] TITLES = {
             R.string.test_start_title, R.string.test_readout_title, R.string.test_knob_title,
             R.string.test_fm_title, R.string.test_ptt_blocked_title, R.string.test_ptt_real_title,
-            R.string.test_supply_title, R.string.test_app_off_title, R.string.test_app_on_title,
-            R.string.test_key_off_title, R.string.test_key_on_title, R.string.test_done_title,
+            R.string.test_supply_title, R.string.test_power_scale_title, R.string.test_app_off_title,
+            R.string.test_app_on_title, R.string.test_key_off_title, R.string.test_key_on_title,
+            R.string.test_done_title,
     };
     private static final int[] TEXTS = {
             R.string.test_start_text, R.string.test_readout_text, R.string.test_knob_text,
             R.string.test_fm_text, R.string.test_ptt_blocked_text, R.string.test_ptt_real_text,
-            R.string.test_supply_text, R.string.test_app_off_text, R.string.test_app_on_text,
-            R.string.test_key_off_text, R.string.test_key_on_text, R.string.test_done_text,
+            R.string.test_supply_text, R.string.test_power_scale_text, R.string.test_app_off_text,
+            R.string.test_app_on_text, R.string.test_key_off_text, R.string.test_key_on_text,
+            R.string.test_done_text,
     };
 
     private static final int UI_LINES = 300;
+    /** Time to read the radio's display at each RF power level. */
+    private static final int POWER_STEP_MS = 8000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -373,6 +378,10 @@ public class RadioTestActivity extends Activity {
                     s.ask("15 16", 600);
                 }
                 break;
+            case STEP_POWER_SCALE:
+                ensureConnected(s);
+                powerScaleTest(s);
+                break;
             case STEP_APP_OFF:
                 ensureConnected(s);
                 s.ask("18 00", 2000);
@@ -452,6 +461,31 @@ public class RadioTestActivity extends Activity {
         s.ask("1c 00 00", 1000);
         s.ask("1c 00", 600);
         s.ask("1c 00", 600);
+    }
+
+    /**
+     * Sets RF power through the range and reads it back, so the log shows
+     * whether the radio clamps it on battery. The user notes what the
+     * radio's display says. No transmission; the old value is restored.
+     */
+    private void powerScaleTest(RadioTestSession s) {
+        String original = s.askData("14 0a", 600);
+        s.ask("15 15", 600);
+        String[][] levels = {{"0 %", "00 00"}, {"25 %", "00 64"}, {"50 %", "01 28"}, {"75 %", "01 91"},
+                {"100 %", "02 55"}};
+        for (String[] level : levels) {
+            if (Thread.currentThread().isInterrupted()) {
+                break;
+            }
+            s.note("RF power " + level[0] + " (" + level[1] + "): note what the radio shows");
+            s.ask("14 0a " + level[1], 1000);
+            s.ask("14 0a", 600);
+            RadioTestSession.sleep(POWER_STEP_MS);
+        }
+        if (original != null) {
+            s.note("restoring RF power " + original);
+            s.ask("14 0a " + original, 1000);
+        }
     }
 
     private void powerOnTest(RadioTestSession s) {

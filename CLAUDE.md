@@ -156,6 +156,6 @@ must stay that way, so they run in JVM tests.
 
 `adb logcat -s 705/link 705/control 705/civ 705/audio 705/rig 705/service`.
 In-app: Diagnostics (counters, log, raw CI-V, "Run probe"), Guided radio
-test (12 steps: readout, knob broadcasts, USB readout, PTT where TX not
-allowed, real PTT with confirm, supply, power off/on from app, POWER button
-off/on; notes; saves to Downloads).
+test (13 steps: readout, knob broadcasts, USB readout, PTT where TX not
+allowed, real PTT with confirm, supply, RF power scale, power off/on from
+app, POWER button off/on; notes; saves to Downloads).

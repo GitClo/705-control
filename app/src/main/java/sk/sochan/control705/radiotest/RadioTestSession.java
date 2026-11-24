@@ -38,6 +38,8 @@ final class RadioTestSession {
 
     /** Frames received since the last command went out; guarded by itself. */
     private final List<CivFrame> received = new ArrayList<>();
+    /** The answer the last ask() found; guarded by "received". */
+    private CivFrame answer;
     private int scopeFrames;
     private long audioBytes;
     private long rxSecond;
@@ -232,6 +234,19 @@ final class RadioTestSession {
         return send(frame(body), waitMs);
     }
 
+    /**
+     * Like ask() for a command with a sub command; returns the data after
+     * both ("02 55" for 14 0a), or null without an answer.
+     */
+    String askData(String body, int waitMs) {
+        if (!"answer".equals(ask(body, waitMs))) {
+            return null;
+        }
+        synchronized (received) {
+            return Hex.of(answer.bytes(), answer.offset(2), answer.bodyLength() - 2);
+        }
+    }
+
     /** Sends a frame as given and waits for its answer: answer, OK, NG, echo, nothing or down. */
     String send(byte[] frame, int waitMs) {
         synchronized (received) {
@@ -282,6 +297,7 @@ final class RadioTestSession {
                     }
                     boolean scopeData = f.command() == Commands.SCOPE && f.sub() == Commands.SCOPE_DATA;
                     if (f.command() == command && !scopeData) {
+                        answer = f;
                         return "answer";
                     }
                 }
