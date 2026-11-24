@@ -98,7 +98,8 @@ must stay that way, so they run in JVM tests.
   service waits up to 1 s on close.
 - Deaf session after that: streams granted, scope flows, but CI-V we send
   gets no echo and no answer. Only logout + login helps. `Rig` raises
-  EVENT_NOT_LISTENING after 3 s without an echo; the service reconnects.
+  EVENT_NOT_LISTENING after 3 s without echo or answer (virtualrig never
+  echoes, so answers count too); the service reconnects.
 - Latency 20–40 ms per command over home Wi-Fi. Scope over LAN = one frame
   per sweep ("part 1 of 1").
 - Audio: 16-bit LE mono PCM, default 48 kHz, demodulated audio only — the

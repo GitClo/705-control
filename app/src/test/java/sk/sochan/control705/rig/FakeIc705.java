@@ -22,6 +22,8 @@ final class FakeIc705 implements Rig.Sender {
     volatile boolean txBlocked;
     /** Ignores everything we send, echo included (a session that wasn't logged out). */
     volatile boolean deaf;
+    /** Answers without echoing, like wfweb's virtual rig. */
+    volatile boolean noEcho;
     volatile int frames;
 
     private Rig rig;
@@ -48,7 +50,9 @@ final class FakeIc705 implements Rig.Sender {
         if (deaf) {
             return;
         }
-        rig.onCivData(f.bytes()); // echo
+        if (!noEcho) {
+            rig.onCivData(f.bytes()); // echo
+        }
         int cmd = f.command();
         int sub = f.sub();
         if (standby) {

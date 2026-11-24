@@ -1,6 +1,7 @@
 package sk.sochan.control705;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,6 +34,7 @@ public class VirtualRigTest {
 
         final AtomicInteger sweeps = new AtomicInteger();
         final AtomicLong audioBytes = new AtomicLong();
+        final AtomicInteger notListening = new AtomicInteger();
         final Rig[] rig = new Rig[1];
         final LanConnection[] link = new LanConnection[1];
         link[0] = new LanConnection(settings, null, new LanConnection.Listener() {
@@ -77,6 +79,9 @@ public class VirtualRigTest {
 
             @Override
             public void onEvent(int event, String detail) {
+                if (event == Rig.EVENT_NOT_LISTENING) {
+                    notListening.incrementAndGet();
+                }
             }
         });
 
@@ -100,6 +105,8 @@ public class VirtualRigTest {
         rig[0].setPtt(false);
         Thread.sleep(500);
 
+        // Over 3 s of commands: the echo watchdog must have seen echoes
+        assertFalse("radio not listening", notListening.get() > 0);
         System.out.println(link[0].stats());
         rig[0].stop();
         link[0].close();

@@ -181,8 +181,9 @@ the new session may be deaf: scope data comes, but the radio ignores
 every CI-V frame we send, with no echo at all, for minutes. Only a clean
 logout and a new login cures it (measured 2026-11-28, three times after
 the app was killed; wfweb with controller `e1` and we with `e0` behave
-the same). The app treats 3 s without an echo of its own frames as this
-state and logs in again.
+the same). The app treats 3 s without an echo of, or an answer to, its
+own frames as this state and logs in again (wfweb's virtual rig answers
+but never echoes).
 
 ## 2. CI-V
 

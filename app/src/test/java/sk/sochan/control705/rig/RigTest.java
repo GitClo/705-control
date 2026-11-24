@@ -127,6 +127,13 @@ public class RigTest {
     }
 
     @Test
+    public void answersWithoutEchoAreEnough() throws InterruptedException {
+        radio.noEcho = true;
+        Thread.sleep(5000);
+        assertFalse(events.contains(Rig.EVENT_NOT_LISTENING));
+    }
+
+    @Test
     public void setFrequency() throws InterruptedException {
         rig.setFrequency(7074000);
         assertEquals(7074000L, rig.snapshot().frequency);

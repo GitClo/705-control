@@ -52,7 +52,7 @@ public final class Rig {
     public static final int EVENT_REFUSED = 3;
     public static final int EVENT_POWERED_OFF = 4;
     public static final int EVENT_POWERED_ON = 5;
-    /** No echo of our commands: the radio ignores us, only a new login helps. */
+    /** No echo or answer to our commands: the radio ignores us, only a new login helps. */
     public static final int EVENT_NOT_LISTENING = 6;
 
     private static final String TAG = "rig";
@@ -62,9 +62,10 @@ public final class Rig {
     /** In standby every command gets NG. The frequency read never does while the radio is on. */
     private static final int OFF_AFTER_REFUSED_HEARTBEATS = 2;
     /**
-     * The radio echoes every frame, on or off. After a session that wasn't
-     * logged out it may grant the streams and send scope data but ignore
-     * everything we send, echo included.
+     * The IC-705 echoes every frame and answers every command, on or off.
+     * After a session that wasn't logged out it may grant the streams and
+     * send scope data but ignore everything we send, echo included.
+     * (Echo alone isn't enough: wfweb's virtual rig answers without one.)
      */
     private static final int NOT_LISTENING_MS = 3000;
 
@@ -83,7 +84,8 @@ public final class Rig {
     private long pttAt;
     private boolean txRefusedReported;
     private boolean bandRecallPending;
-    private long lastEchoAt;
+    /** Last echo or answer to one of our commands. */
+    private long lastHeardUsAt;
     private boolean notListeningReported;
 
     public Rig(Sender sender, Listener listener) {
@@ -114,7 +116,7 @@ public final class Rig {
         state.radioName = radioName;
         state.civAddress = civAddress;
         DiagLog.i(TAG, "start, CI-V address 0x" + Integer.toHexString(civAddress));
-        lastEchoAt = System.currentTimeMillis();
+        lastHeardUsAt = System.currentTimeMillis();
         poller.readAll();
         every(SEND_CHECK_MS, 0, new Runnable() {
             @Override
@@ -396,7 +398,7 @@ public final class Rig {
 
     private void handle(CivFrame f) {
         if (f.isEcho()) {
-            lastEchoAt = System.currentTimeMillis();
+            lastHeardUsAt = System.currentTimeMillis();
             return; // the radio sends back everything we send, on or off
         }
         if (f.to() != CivFrame.CONTROLLER && !f.isBroadcast()) {
@@ -404,6 +406,9 @@ public final class Rig {
         }
         state.framesIn++;
         Command answered = queue.takeAnswered(f);
+        if (answered != null) {
+            lastHeardUsAt = System.currentTimeMillis();
+        }
         if (f.isNg()) {
             refused(answered);
             return;
@@ -535,9 +540,9 @@ public final class Rig {
     }
 
     private void checkListening() {
-        if (!notListeningReported && System.currentTimeMillis() - lastEchoAt > NOT_LISTENING_MS) {
+        if (!notListeningReported && System.currentTimeMillis() - lastHeardUsAt > NOT_LISTENING_MS) {
             notListeningReported = true;
-            DiagLog.i(TAG, "no echo for " + NOT_LISTENING_MS + " ms, the radio doesn't listen");
+            DiagLog.i(TAG, "no echo or answer for " + NOT_LISTENING_MS + " ms, the radio doesn't listen");
             listener.onEvent(EVENT_NOT_LISTENING, null);
         }
     }
