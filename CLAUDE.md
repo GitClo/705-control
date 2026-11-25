@@ -49,13 +49,16 @@ app/src/main/java/sk/sochan/control705/
   radiotest/  RadioTestActivity + RadioTestSession (guided test, own raw link,
               saves log to Downloads, share intent)
   app/        ControlApp, AppSettings (SharedPreferences), CrashReports, BuildInfo
+  dsp/        Resampler (FIR low-pass + interpolation), Fft
+  vad/        SileroVad (ONNX model in assets), VoiceFeatures (pitch, flatness,
+              syllable rhythm), VoiceDetector (hysteresis, silence gate)
   log/        DiagLog (ring buffer 600 lines + sink + tap)
 app/src/test/java/…  JUnit 4 tests (see Tests)
 docs/PROTOCOL.md      protocol + CI-V + MEASURED IC-705 behaviour — read it first
 build.sh              build without Gradle (aapt/javac/d8|dx/apksigner)
 ```
 
-`lan`, `civ`, `radio`, `rig`, `log` are plain Java (no Android imports) and
+`lan`, `civ`, `radio`, `rig`, `dsp`, `vad`, `log` are plain Java (no Android imports) and
 must stay that way, so they run in JVM tests.
 
 ## Architecture rules

@@ -38,5 +38,8 @@ android {
 }
 
 dependencies {
+    // Voice detection (Silero VAD model); MIT. Tests use the desktop build of the same Java API.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
     testImplementation("junit:junit:4.13.2")
 }

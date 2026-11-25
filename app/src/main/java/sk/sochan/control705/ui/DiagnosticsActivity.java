@@ -21,6 +21,8 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.util.Locale;
+
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
 import sk.sochan.control705.app.BuildInfo;
@@ -30,6 +32,7 @@ import sk.sochan.control705.radio.Mode;
 import sk.sochan.control705.radiotest.RadioTestActivity;
 import sk.sochan.control705.rig.Rig;
 import sk.sochan.control705.rig.RigState;
+import sk.sochan.control705.vad.VoiceDetector;
 import sk.sochan.control705.service.RadioService;
 
 /** Link counters, the protocol log and a raw CI-V console. */
@@ -181,6 +184,13 @@ public class DiagnosticsActivity extends Activity {
                     .append(", tx ").append(s.transmitting).append('\n');
             sb.append("freq ").append(s.frequency).append(", mode ").append(Mode.name(s.mode))
                     .append(", S ").append(s.sMeter).append(", Vd ").append(s.vd);
+        }
+        VoiceDetector.Result v = svc.voice();
+        if (v != null) {
+            String voice = !v.audio ? "no audio" : v.voice ? "YES" : "no";
+            sb.append(String.format(Locale.US, "\nvoice %s, model %.2f, classic %.2f (pitch %.0f Hz %.2f, "
+                            + "flatness %.2f, rhythm %.2f, %.0f dB)", voice, v.probability, v.classic,
+                    v.pitchHz, v.voicing, v.flatness, v.rhythm, v.levelDb));
         }
         return sb.toString();
     }

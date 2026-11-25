@@ -121,6 +121,21 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
+            <TextView
+                android:id="@+id/voice_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_card"
+                android:backgroundTint="@color/md_primary"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/voice"
+                android:textColor="@color/md_on_primary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"

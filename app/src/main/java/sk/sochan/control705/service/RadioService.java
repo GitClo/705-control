@@ -11,7 +11,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -19,10 +21,12 @@ import java.util.Locale;
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
 import sk.sochan.control705.audio.RxRecorder;
+import sk.sochan.control705.lan.ConnectionSettings;
 import sk.sochan.control705.log.DiagLog;
 import sk.sochan.control705.radio.Mode;
 import sk.sochan.control705.rig.Rig;
 import sk.sochan.control705.rig.RigState;
+import sk.sochan.control705.vad.VoiceDetector;
 
 /**
  * Keeps the connection to the radio alive with the screen off: a foreground
@@ -55,6 +59,9 @@ public class RadioService extends Service {
         void onSweep(byte[] pixels, long startHz, long endHz, int mode, boolean outOfRange);
 
         void onRigEvent(int event, String detail);
+
+        /** Someone is talking in the receive audio, or not any more. */
+        void onVoice(boolean voice);
     }
 
     public class LocalBinder extends Binder {
@@ -83,6 +90,8 @@ public class RadioService extends Service {
     private long connectedAt;
     private boolean muted;
     private RxRecorder recorder;
+    private VoiceMonitor voice;
+    private byte[] voiceModel;
     private float volume = 1f;
     private boolean rigChangePosted;
 
@@ -101,6 +110,19 @@ public class RadioService extends Service {
         notification = new StatusNotification(this);
         keepAwake = new KeepAwake(this);
         recorder = new RxRecorder(this);
+        voice = new VoiceMonitor(new VoiceMonitor.Listener() {
+            @Override
+            public void onVoiceChanged(final VoiceDetector.Result r) {
+                onMain(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (client != null) {
+                            client.onVoice(r.voice);
+                        }
+                    }
+                });
+            }
+        });
         wifi = new WifiNetwork(this, main, new WifiNetwork.Listener() {
             @Override
             public void onAvailable(Network n) {
@@ -205,6 +227,11 @@ public class RadioService extends Service {
         }
     }
 
+    /** The voice detector's last window, null before the first. */
+    public VoiceDetector.Result voice() {
+        return voice.latest();
+    }
+
     public boolean isRecording() {
         return recorder.isRecording();
     }
@@ -300,7 +327,15 @@ public class RadioService extends Service {
 
     private void startSession(Network n) {
         final RadioSession[] self = new RadioSession[1];
-        RadioSession s = new RadioSession(new AppSettings(this).connection(), WifiNetwork.binderFor(n), recorder,
+        ConnectionSettings settings = new AppSettings(this).connection();
+        voice.start(voiceModel(), settings.sampleRate);
+        RadioSession s = new RadioSession(settings, WifiNetwork.binderFor(n), new RadioSession.RxTap() {
+                    @Override
+                    public void onRxAudio(byte[] pcm) {
+                        recorder.write(pcm);
+                        voice.feed(pcm);
+                    }
+                },
                 new RadioSession.Listener() {
                     @Override
                     public void onProgress(final String message) {
@@ -379,6 +414,24 @@ public class RadioService extends Service {
         s.setMuted(muted);
         session = s;
         s.open();
+    }
+
+    /** Silero VAD from the assets, read once; empty if missing (no voice detection then). */
+    private byte[] voiceModel() {
+        if (voiceModel == null) {
+            try (InputStream in = getAssets().open("silero_vad.onnx")) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                for (int n; (n = in.read(buf)) > 0; ) {
+                    out.write(buf, 0, n);
+                }
+                voiceModel = out.toByteArray();
+            } catch (IOException e) {
+                DiagLog.i(TAG, "no voice model: " + e.getMessage());
+                voiceModel = new byte[0];
+            }
+        }
+        return voiceModel;
     }
 
     private void sessionFailed(String message, boolean retry) {

@@ -52,6 +52,7 @@ import sk.sochan.control705.ui.views.DialView;
 import sk.sochan.control705.ui.views.FrequencyView;
 import sk.sochan.control705.ui.views.MeterView;
 import sk.sochan.control705.ui.views.SpectrumView;
+import sk.sochan.control705.vad.VoiceDetector;
 
 /** Main screen: VFO, meter, scope, tuning dial, the control tabs and PTT. */
 public class MainActivity extends Activity implements RadioService.Client, BandPanel.StepHost,
@@ -69,6 +70,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     private TextView modeLabel;
     private TextView txBadge;
     private TextView recBadge;
+    private TextView voiceBadge;
     private TextView vfoB;
     private FrequencyView frequency;
     private MeterView meter;
@@ -94,6 +96,8 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
             service.setClient(MainActivity.this);
             receivePanel.showPhoneVolume(service.volume());
             showRecording();
+            VoiceDetector.Result v = service.voice();
+            onVoice(v != null && v.voice);
             updateMuteIcon();
             onRigChanged();
             if (connectWhenBound) {
@@ -122,6 +126,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         modeLabel = findViewById(R.id.mode_label);
         txBadge = findViewById(R.id.tx_badge);
         recBadge = findViewById(R.id.rec_badge);
+        voiceBadge = findViewById(R.id.voice_badge);
         vfoB = findViewById(R.id.vfo_b);
         frequency = findViewById(R.id.freq);
         meter = findViewById(R.id.meter);
@@ -567,6 +572,9 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     public void onLinkState(int state, String message, boolean error) {
         status.setLink(state, message, error);
         showRecording(); // logging out ends a recording
+        if (state != RadioService.CONNECTED) {
+            onVoice(false);
+        }
         if (state == RadioService.DISCONNECTED) {
             pttLatched = false;
             pttButton.setSelected(false);
@@ -602,6 +610,11 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
                 break;
         }
         Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void onVoice(boolean voice) {
+        voiceBadge.setVisibility(voice ? View.VISIBLE : View.GONE);
     }
 
     @Override
