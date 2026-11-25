@@ -26,7 +26,6 @@ public final class VoiceFeatures {
     private int envelopeAt;
 
     // Last window's results
-    public float levelDb;
     public float pitchHz;
     /** Normalized autocorrelation at the pitch lag, 0..1. */
     public float voicing;
@@ -42,7 +41,7 @@ public final class VoiceFeatures {
             energy += x * x;
         }
         float rms = (float) Math.sqrt(energy / w.length);
-        levelDb = (float) (20 * Math.log10(rms + 1e-9));
+        float levelDb = (float) (20 * Math.log10(rms + 1e-9));
         pitch(w, energy);
         flatness = flatness(Fft.powerSpectrum(w));
         envelope[envelopeAt] = levelDb;

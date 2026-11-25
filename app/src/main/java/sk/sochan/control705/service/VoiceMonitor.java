@@ -1,5 +1,6 @@
 package sk.sochan.control705.service;
 
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -72,6 +73,14 @@ final class VoiceMonitor {
                     VoiceDetector.Result before = latest;
                     latest = r;
                     if (before == null || before.voice != r.voice || before.audio != r.audio) {
+                        if (before != null && before.audio != r.audio) {
+                            DiagLog.i(TAG, r.audio ? String.format(Locale.US, "audio (%.0f dB)", r.levelDb)
+                                    : "silence (squelch closed)");
+                        }
+                        if (before != null && before.voice != r.voice) {
+                            DiagLog.i(TAG, r.voice ? String.format(Locale.US, "voice (p %.2f, %.0f dB)",
+                                    r.probability, r.levelDb) : "voice ended");
+                        }
                         listener.onVoiceChanged(r);
                     }
                 } catch (Exception e) {

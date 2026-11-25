@@ -27,25 +27,31 @@ public final class VoiceDetector {
         public final float flatness;
         public final float rhythm;
 
-        Result(boolean audio, boolean voice, float probability, float classic, VoiceFeatures f) {
-            this.audio = audio;
+        /** A window of silence. */
+        Result() {
+            this(false, 0, 0, -120, null);
+        }
+
+        Result(boolean voice, float probability, float classic, float levelDb, VoiceFeatures f) {
+            this.audio = f != null;
             this.voice = voice;
             this.probability = probability;
             this.classic = classic;
-            this.levelDb = f.levelDb;
-            this.pitchHz = f.pitchHz;
-            this.voicing = f.voicing;
-            this.flatness = f.flatness;
-            this.rhythm = f.rhythm;
+            this.levelDb = levelDb;
+            this.pitchHz = f != null ? f.pitchHz : 0;
+            this.voicing = f != null ? f.voicing : 0;
+            this.flatness = f != null ? f.flatness : 0;
+            this.rhythm = f != null ? f.rhythm : 0;
         }
     }
 
     private static final float VOICE_ON = 0.5f;
     private static final float VOICE_OFF = 0.35f;
-    /** Pauses between words up to this many windows (~320 ms) keep "voice". */
-    private static final int HANG_WINDOWS = 10;
-    /** Below this the radio sends digital silence. */
-    private static final float SILENT = 1e-4f;
+    /** Pauses between words up to this many windows (~640 ms) keep "voice"; less flickered on air. */
+    private static final int HANG_WINDOWS = 20;
+    /** Squelch closed: the radio sends exact zeros. Anything real has at least one bit. */
+    private static final float SILENT = 0.5f / 32768;
+
 
     private final Resampler resampler;
     private final SileroVad model;
@@ -86,9 +92,12 @@ public final class VoiceDetector {
             wasSilent = true;
             voice = false;
             quietWindows = 0;
-            return new Result(false, false, 0, 0, features);
+            return new Result();
         }
         wasSilent = false;
+        // No gain control: the model took the radio's quiet audio (speech at
+        // -48 dBFS) best as it is; every gain tried on air made it worse
+        float levelDb = level();
         float p = model.probability(window);
         float classic = features.score(window);
         if (p >= VOICE_ON) {
@@ -99,6 +108,15 @@ public final class VoiceDetector {
         if (quietWindows >= HANG_WINDOWS) {
             voice = false;
         }
-        return new Result(true, voice, p, classic, features);
+        return new Result(voice, p, classic, levelDb, features);
+    }
+
+    /** RMS of the window in dBFS. */
+    private float level() {
+        double sum = 0;
+        for (float x : window) {
+            sum += x * x;
+        }
+        return (float) (10 * Math.log10(sum / window.length + 1e-18));
     }
 }

@@ -108,6 +108,9 @@ Android imports) and must stay that way, so they run in JVM tests.
   out 75/100 % but accepts 255; output stays 5 W).
 - Latency 20–40 ms per command over home Wi-Fi. Scope over LAN = one frame
   per sweep ("part 1 of 1").
+- LAN audio: exact zeros while the squelch is closed; not scaled by AF gain.
+  Speech came at ~-48 dBFS, so the voice detector uses no gain control
+  (every gain tried on air made Silero worse).
 - Audio: 16-bit LE mono PCM, default 48 kHz, demodulated audio only — the
   IC-705 provides NO IQ over LAN.
 

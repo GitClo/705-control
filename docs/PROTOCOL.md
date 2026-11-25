@@ -265,3 +265,8 @@ in center mode f1 is the centre and f2 the half span.
   With "Charging (Power ON)" on and USB plugged in, Vd read 6.7–6.8 V,
   the same as the radio's own display.
 - **Latency:** answers come 20–40 ms after the command over home Wi-Fi.
+- **LAN audio level** (FM, measured 2026-11-29): with the squelch closed
+  the radio sends exact zeros. Not changed by the AF gain (`14 01`; 0 %
+  still gives full LAN audio). Received speech came at about -48 dBFS
+  RMS (peaks -30), an unmodulated carrier at -59 dBFS, the squelch noise
+  burst when a carrier drops at -18 dBFS with peaks near 0 dB.
