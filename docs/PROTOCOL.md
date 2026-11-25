@@ -139,7 +139,9 @@ again when something changes.
 0x40, CI-V port BE at 0x42, audio port BE at 0x46.
 - error `0xffffffff` before the streams are open: request refused
 - error 0 and flag 1: the radio closed the connection
-- otherwise, first time: streams granted, ports as given
+- otherwise, first time: streams granted, ports as given; but ports 0
+  (measured right after the radio dropped an old session of ours) are no
+  grant: log in again
 
 ### 1.6 CI-V stream
 
@@ -182,8 +184,10 @@ every CI-V frame we send, with no echo at all, for minutes. Only a clean
 logout and a new login cures it (measured 2026-11-28, three times after
 the app was killed; wfweb with controller `e1` and we with `e0` behave
 the same). The app treats 3 s without an echo of, or an answer to, its
-own frames as this state and logs in again (wfweb's virtual rig answers
-but never echoes).
+own frames right after connecting as this state and logs in again
+(wfweb's virtual rig answers but never echoes). Later in a session the
+radio may not answer for a few seconds (lost Wi-Fi packets: it asks for
+many of ours again) and then carries on; that is not this state.
 
 ## 2. CI-V
 
@@ -254,6 +258,10 @@ in center mode f1 is the centre and f2 the half span.
 - **Supply:** Vd (`15 15`) 114…111 on the BP-272 pack = 7.6…7.4 V with
   the scale 0 V at 0, 5 V at 75, 16 V at 241. USB charging can't be told
   apart from the battery. 5 W max on the battery, 10 W on 13.8 V.
+- **RF power `14 0A`:** 0–255 is 0–100 % of 10 W, also on the battery:
+  there the radio greys out 75 and 100 % on its display but still accepts
+  and reads back 191 and 255 (measured 2026-11-29); the output stays at
+  5 W. 0 % gave 0.1 W on the Po meter.
   With "Charging (Power ON)" on and USB plugged in, Vd read 6.7–6.8 V,
   the same as the radio's own display.
 - **Latency:** answers come 20–40 ms after the command over home Wi-Fi.

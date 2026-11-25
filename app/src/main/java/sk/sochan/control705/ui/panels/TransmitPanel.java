@@ -22,7 +22,7 @@ public final class TransmitPanel extends Panel {
     private final Controls.Slider compLevel;
     private final Controls.Slider voxGain;
     private final Controls.Slider monitorGain;
-    /** 0..255 covers the radio's range for the supply it runs from. */
+    /** What the supply allows; the setting itself always spans 10 W. */
     private double maxWatts = 10;
 
     public TransmitPanel(Context context, final Host host) {
@@ -31,7 +31,8 @@ public final class TransmitPanel extends Panel {
         rfPower = Controls.slider(view, "Power", 255, new Controls.Format() {
             @Override
             public String format(int v) {
-                return String.format(Locale.US, "%d%% %.1fW", Math.round(v * 100 / 255f), v * maxWatts / 255);
+                return String.format(Locale.US, "%d%% %.1fW", Math.round(v * 100 / 255f),
+                        MeterScale.rfPowerWatts(v, maxWatts));
             }
         }, levelSetter(Level.RF_POWER));
         micGain = Controls.slider(view, "Microphone", 255, Controls.PERCENT, levelSetter(Level.MIC_GAIN));

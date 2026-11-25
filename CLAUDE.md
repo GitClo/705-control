@@ -101,8 +101,11 @@ Android imports) and must stay that way, so they run in JVM tests.
   service waits up to 1 s on close.
 - Deaf session after that: streams granted, scope flows, but CI-V we send
   gets no echo and no answer. Only logout + login helps. `Rig` raises
-  EVENT_NOT_LISTENING after 3 s without echo or answer (virtualrig never
-  echoes, so answers count too); the service reconnects.
+  EVENT_NOT_LISTENING if nothing (echo or answer; virtualrig never echoes)
+  came in the first 3 s; later gaps are Wi-Fi loss and recover. A status
+  "granted" with ports 0 (after an old session) is a retry, not a grant.
+- RF power `14 0A`: 0–255 = 0–100 % of 10 W even on battery (radio greys
+  out 75/100 % but accepts 255; output stays 5 W).
 - Latency 20–40 ms per command over home Wi-Fi. Scope over LAN = one frame
   per sweep ("part 1 of 1").
 - Audio: 16-bit LE mono PCM, default 48 kHz, demodulated audio only — the

@@ -54,6 +54,15 @@ public final class MeterScale {
     }
 
     /** Full RF power for the supply the radio runs from. */
+    /**
+     * RF power setting (14 0A, 0..255) in watts: 0..100 % of 10 W even on
+     * the battery, where the radio still caps the output at 5 W. Measured:
+     * 0 % gives 0.1 W.
+     */
+    public static double rfPowerWatts(int setting, double maxWatts) {
+        return Math.min(maxWatts, Math.max(0.1, setting * 10.0 / 255));
+    }
+
     public static double maxWatts(int vdRaw) {
         return vdRaw > 0 && volts(vdRaw) < BATTERY_MAX_VOLTS ? 5 : 10;
     }
