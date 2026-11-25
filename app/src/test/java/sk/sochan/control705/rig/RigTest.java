@@ -115,9 +115,33 @@ public class RigTest {
 
     @Test
     public void noticesRadioNotListening() throws InterruptedException {
+        Rig deafRig = new Rig(radio, new Rig.Listener() {
+            @Override
+            public void onStateChanged() {
+            }
+
+            @Override
+            public void onSweep(byte[] pixels, long startHz, long endHz, int mode, boolean outOfRange) {
+            }
+
+            @Override
+            public void onEvent(int event, String detail) {
+                events.add(event);
+            }
+        });
         radio.deaf = true;
+        radio.attach(deafRig);
+        deafRig.start("IC-705", 0xa4);
         Thread.sleep(5000);
+        deafRig.stop();
         assertEquals(1, Collections.frequency(events, Rig.EVENT_NOT_LISTENING));
+    }
+
+    @Test
+    public void laterGapsAreNotDeafness() throws InterruptedException {
+        radio.deaf = true; // answered at the start, then nothing for a while
+        Thread.sleep(5000);
+        assertFalse(events.contains(Rig.EVENT_NOT_LISTENING));
     }
 
     @Test

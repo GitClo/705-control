@@ -201,9 +201,16 @@ final class ControlSession extends UdpSession {
             streamsOpen = false;
             listener.onFailed("The radio closed the connection, it was probably switched off", true);
         } else if (!streamsOpen) {
+            int civPort = Wire.u16be(p, 0x42);
+            int audioPort = Wire.u16be(p, 0x46);
+            if (civPort == 0 || audioPort == 0) {
+                // Seen right after the radio dropped an old session of ours
+                listener.onFailed("The radio granted the streams without ports", true);
+                return;
+            }
             streamsOpen = true;
             DiagLog.i(name, "status: streams granted");
-            listener.onStreamsGranted(Wire.u16be(p, 0x42), Wire.u16be(p, 0x46));
+            listener.onStreamsGranted(civPort, audioPort);
         }
     }
 
