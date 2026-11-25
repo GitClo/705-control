@@ -12,6 +12,10 @@ android {
         targetSdk = 36
         versionCode = 10
         versionName = "0.9"
+        // ONNX Runtime's native library is ~36 MB per ABI; 64-bit ARM covers current phones
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {
