@@ -58,8 +58,8 @@ docs/PROTOCOL.md      protocol + CI-V + MEASURED IC-705 behaviour — read it fi
 build.sh              build without Gradle (aapt/javac/d8|dx/apksigner)
 ```
 
-`lan`, `civ`, `radio`, `rig`, `dsp`, `vad`, `log` are plain Java (no Android imports) and
-must stay that way, so they run in JVM tests.
+`lan`, `civ`, `radio`, `rig`, `dsp`, `vad`, `log` are plain Java (no
+Android imports) and must stay that way, so they run in JVM tests.
 
 ## Architecture rules
 
