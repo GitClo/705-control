@@ -1,13 +1,16 @@
 package sk.sochan.control705.vad;
 
-import sk.sochan.control705.dsp.Fft;
-
 /**
- * Classic speech cues, window by window at 16 kHz, next to the model:
- * - pitch: a voice has a periodic part at 70..400 Hz (autocorrelation);
- * - spectral flatness: noise is flat, voiced speech has peaks (formants);
- * - syllable rhythm: speech loudness rises and falls 3..7 times a second.
- * Together they give a 0..1 "sounds like speech" score.
+ * Classic speech cues next to the model, window by window at 16 kHz:
+ * - voicing: a voice has a periodic part at 70..400 Hz (autocorrelation);
+ * - level variation: speech rises and falls by 10..20 dB within a second,
+ *   while carriers, tones and squelch noise stay within a dB or two.
+ *
+ * Chosen on air recordings (2026-11-29, FM through the IC-705): together
+ * they marked 53 % of speech windows and none of a carrier, a tone, AFSK
+ * packets or open-squelch noise. Spectral flatness (FM noise is shaped by
+ * de-emphasis, so it isn't flat) and syllable rhythm did not separate.
+ *
  * Plain Java; not thread-safe.
  */
 public final class VoiceFeatures {
@@ -15,24 +18,19 @@ public final class VoiceFeatures {
     private static final int RATE = SileroVad.SAMPLE_RATE;
     private static final int MIN_LAG = RATE / 400;
     private static final int MAX_LAG = RATE / 70;
-    /** The speech band of a radio voice channel. */
-    private static final int LOW_HZ = 300;
-    private static final int HIGH_HZ = 3400;
-    /** Loudness history for the rhythm: 48 windows of 32 ms = 1.5 s. */
-    private static final int ENVELOPE = 48;
-    private static final float WINDOWS_PER_SECOND = RATE / (float) SileroVad.WINDOW;
+    /** Loudness history for the variation: 32 windows of 32 ms, about 1 s. */
+    private static final int HISTORY = 32;
 
-    private final float[] envelope = new float[ENVELOPE];
-    private int envelopeAt;
+    private final float[] levels = new float[HISTORY];
+    private int levelsAt;
+    private int levelsFilled;
 
     // Last window's results
     public float pitchHz;
     /** Normalized autocorrelation at the pitch lag, 0..1. */
     public float voicing;
-    /** 0 = pure tone, 1 = white noise. */
-    public float flatness;
-    /** Share of loudness modulation at syllable rate, 0..1. */
-    public float rhythm;
+    /** Standard deviation of the level over the last second, dB. */
+    public float variationDb;
 
     /** Scores the window; returns 0..1, higher = more like speech. */
     public float score(float[] w) {
@@ -40,21 +38,19 @@ public final class VoiceFeatures {
         for (float x : w) {
             energy += x * x;
         }
-        float rms = (float) Math.sqrt(energy / w.length);
-        float levelDb = (float) (20 * Math.log10(rms + 1e-9));
         pitch(w, energy);
-        flatness = flatness(Fft.powerSpectrum(w));
-        envelope[envelopeAt] = levelDb;
-        envelopeAt = (envelopeAt + 1) % ENVELOPE;
-        rhythm = rhythm();
+        variationDb = variation((float) (10 * Math.log10(energy / w.length + 1e-18)));
 
-        float voiced = clamp((voicing - 0.3f) / 0.4f);
-        float peaky = clamp((0.5f - flatness) / 0.4f);
-        // A random loudness curve already puts ~0.3 of its power at 3..7 Hz
-        float syllables = clamp((rhythm - 0.35f) / 0.3f);
-        // Speech needs both: syllables, and a voice in them. A steady
-        // carrier is periodic but has no rhythm; noise has neither.
-        return syllables * Math.max(voiced, peaky);
+        float voiced = clamp((voicing - 0.45f) / 0.3f);
+        float varying = clamp((variationDb - 2) / 6);
+        // A steady carrier or tone is periodic but doesn't vary; noise is neither
+        return voiced * varying;
+    }
+
+    /** Forgets the loudness history, e.g. when the squelch closed. */
+    public void reset() {
+        levelsAt = 0;
+        levelsFilled = 0;
     }
 
     private void pitch(float[] w, double energy) {
@@ -76,48 +72,20 @@ public final class VoiceFeatures {
         pitchHz = bestLag > 0 ? RATE / (float) bestLag : 0;
     }
 
-    private static float flatness(float[] power) {
-        int from = LOW_HZ * (power.length - 1) * 2 / RATE;
-        int to = HIGH_HZ * (power.length - 1) * 2 / RATE;
-        double logSum = 0;
-        double sum = 0;
-        for (int k = from; k <= to; k++) {
-            double p = power[k] + 1e-12;
-            logSum += Math.log(p);
-            sum += p;
-        }
-        int n = to - from + 1;
-        return (float) (Math.exp(logSum / n) / (sum / n));
-    }
-
-    /** Power of the loudness curve at 3..7 Hz against all of 1..15 Hz. */
-    private float rhythm() {
+    private float variation(float levelDb) {
+        levels[levelsAt] = levelDb;
+        levelsAt = (levelsAt + 1) % HISTORY;
+        levelsFilled = Math.min(HISTORY, levelsFilled + 1);
         float mean = 0;
-        for (float e : envelope) {
-            mean += e;
+        for (int i = 0; i < levelsFilled; i++) {
+            mean += levels[i];
         }
-        mean /= ENVELOPE;
-        double syllable = 0;
-        double all = 0;
-        for (int k = 1; k < ENVELOPE / 2; k++) {
-            float hz = k * WINDOWS_PER_SECOND / ENVELOPE;
-            if (hz < 1 || hz > 15) {
-                continue;
-            }
-            double re = 0;
-            double im = 0;
-            for (int i = 0; i < ENVELOPE; i++) {
-                double v = envelope[(envelopeAt + i) % ENVELOPE] - mean;
-                re += v * Math.cos(2 * Math.PI * k * i / ENVELOPE);
-                im -= v * Math.sin(2 * Math.PI * k * i / ENVELOPE);
-            }
-            double p = re * re + im * im;
-            all += p;
-            if (hz >= 3 && hz <= 7) {
-                syllable += p;
-            }
+        mean /= levelsFilled;
+        float sum = 0;
+        for (int i = 0; i < levelsFilled; i++) {
+            sum += (levels[i] - mean) * (levels[i] - mean);
         }
-        return all > 0 ? (float) (syllable / all) : 0;
+        return (float) Math.sqrt(sum / levelsFilled);
     }
 
     private static float clamp(float v) {

@@ -47,20 +47,4 @@ public class DspTest {
         assertEquals(16000, out.length, 2);
         assertEquals(0.5 / Math.sqrt(2), rms(out, 100), 0.03);
     }
-
-    @Test
-    public void spectrumPeakAtTheTone() {
-        float[] x = new float[512];
-        for (int i = 0; i < x.length; i++) {
-            x[i] = (float) Math.sin(2 * Math.PI * 1000 * i / 16000);
-        }
-        float[] p = Fft.powerSpectrum(x);
-        int best = 0;
-        for (int k = 1; k < p.length; k++) {
-            if (p[k] > p[best]) {
-                best = k;
-            }
-        }
-        assertEquals(32, best); // 1000 Hz / (16000 / 512)
-    }
 }

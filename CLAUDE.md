@@ -50,9 +50,9 @@ app/src/main/java/sk/sochan/control705/
   radiotest/  RadioTestActivity + RadioTestSession (guided test, own raw link,
               saves log to Downloads, share intent)
   app/        ControlApp, AppSettings (SharedPreferences), CrashReports, BuildInfo
-  dsp/        Resampler (FIR low-pass + interpolation), Fft
-  vad/        SileroVad (ONNX model in assets), VoiceFeatures (pitch, flatness,
-              syllable rhythm), VoiceDetector (hysteresis, silence gate)
+  dsp/        Resampler (FIR low-pass + interpolation)
+  vad/        SileroVad (ONNX model in assets), VoiceFeatures (voicing, level
+              variation), VoiceDetector (hysteresis, silence gate)
   log/        DiagLog (ring buffer 600 lines + sink + tap)
 app/src/test/java/…  JUnit 4 tests (see Tests)
 docs/PROTOCOL.md      protocol + CI-V + MEASURED IC-705 behaviour — read it first

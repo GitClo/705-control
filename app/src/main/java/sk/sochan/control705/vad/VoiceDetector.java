@@ -24,8 +24,7 @@ public final class VoiceDetector {
         public final float levelDb;
         public final float pitchHz;
         public final float voicing;
-        public final float flatness;
-        public final float rhythm;
+        public final float variationDb;
 
         /** A window of silence. */
         Result() {
@@ -40,8 +39,7 @@ public final class VoiceDetector {
             this.levelDb = levelDb;
             this.pitchHz = f != null ? f.pitchHz : 0;
             this.voicing = f != null ? f.voicing : 0;
-            this.flatness = f != null ? f.flatness : 0;
-            this.rhythm = f != null ? f.rhythm : 0;
+            this.variationDb = f != null ? f.variationDb : 0;
         }
     }
 
@@ -87,7 +85,9 @@ public final class VoiceDetector {
         }
         if (peak < SILENT) {
             if (!wasSilent) {
-                model.reset(); // the next transmission starts fresh
+                // The next transmission starts fresh
+                model.reset();
+                features.reset();
             }
             wasSilent = true;
             voice = false;

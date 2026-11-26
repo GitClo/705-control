@@ -188,9 +188,9 @@ public class DiagnosticsActivity extends Activity {
         VoiceDetector.Result v = svc.voice();
         if (v != null) {
             String voice = !v.audio ? "no audio" : v.voice ? "YES" : "no";
-            sb.append(String.format(Locale.US, "\nvoice %s, model %.2f, classic %.2f (pitch %.0f Hz %.2f, "
-                            + "flatness %.2f, rhythm %.2f, %.0f dB)", voice, v.probability, v.classic,
-                    v.pitchHz, v.voicing, v.flatness, v.rhythm, v.levelDb));
+            sb.append(String.format(Locale.US, "\nvoice %s, model %.2f, classic %.2f (pitch %.0f Hz, voicing %.2f, "
+                            + "varies %.1f dB, level %.0f dB)", voice, v.probability, v.classic,
+                    v.pitchHz, v.voicing, v.variationDb, v.levelDb));
         }
         return sb.toString();
     }
