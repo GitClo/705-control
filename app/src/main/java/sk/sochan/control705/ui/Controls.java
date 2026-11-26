@@ -53,6 +53,18 @@ public final class Controls {
         return t;
     }
 
+    /** Small explaining text under a group of controls. */
+    public static TextView hint(ViewGroup parent, String text) {
+        Context c = parent.getContext();
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextSize(12);
+        t.setTextColor(c.getColor(R.color.md_outline));
+        t.setPadding(0, Ui.dpi(c, 8), 0, 0);
+        parent.addView(t);
+        return t;
+    }
+
     public static TextView chip(Context c, String text) {
         TextView t = new TextView(c);
         t.setText(text);

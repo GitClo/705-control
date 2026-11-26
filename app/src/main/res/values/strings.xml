@@ -12,6 +12,8 @@
     <string name="tx">TX</string>
     <string name="rec" translatable="false">● REC</string>
     <string name="voice">VOICE</string>
+    <string name="scan">SCAN</string>
+    <string name="scan_hold">HOLD</string>
     <string name="mute">Mute</string>
     <string name="power">Radio</string>
     <string name="ok">OK</string>

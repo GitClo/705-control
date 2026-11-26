@@ -59,6 +59,7 @@ public final class Rig {
 
     private static final String TAG = "rig";
     private static final int SEND_CHECK_MS = 10;
+    private static final int SCAN_TICK_MS = 20;
     /** PTT asked for and still no power out after this long: the radio refuses. */
     private static final int TX_CONFIRM_MS = 1200;
     /** In standby every command gets NG. The frequency read never does while the radio is on. */
@@ -102,6 +103,8 @@ public final class Rig {
     private boolean notListeningReported;
     /** Reads the radio refused, logged once until it answers them again (FM refuses some every round). */
     private final Set<String> refusedReads = new HashSet<>();
+    /** Null unless scanning. */
+    private Scanner scanner;
 
     public Rig(Sender sender, Listener listener) {
         this.sender = sender;
@@ -142,7 +145,7 @@ public final class Rig {
         every(Poller.FAST_MS, 300, new Runnable() {
             @Override
             public void run() {
-                if (!isOff()) {
+                if (!isOff() && !scanStepping()) {
                     poller.fast(state);
                     checkTxConfirmed();
                 }
@@ -153,7 +156,7 @@ public final class Rig {
             public void run() {
                 if (isOff()) {
                     poller.heartbeat();
-                } else {
+                } else if (!scanStepping()) {
                     poller.slow(state);
                 }
                 checkListening();
@@ -162,9 +165,15 @@ public final class Rig {
         every(Poller.SETTINGS_MS, 3000, new Runnable() {
             @Override
             public void run() {
-                if (!isOff()) {
+                if (!isOff() && !scanStepping()) {
                     poller.settings();
                 }
+            }
+        });
+        every(SCAN_TICK_MS, SCAN_TICK_MS, new Runnable() {
+            @Override
+            public void run() {
+                scanTick();
             }
         });
         stateChanged();
@@ -177,9 +186,13 @@ public final class Rig {
     // ------------------------------------------------------------------
     // Settings
 
+    /** Tunes there; a running scan stops (the user took the dial). */
     public synchronized void setFrequency(long hz) {
         if (isOff()) {
             return;
+        }
+        if (scanner != null) {
+            stopScan();
         }
         state.frequency = Math.max(Commands.MIN_HZ, Math.min(Commands.MAX_HZ, hz));
         set(Keys.FREQUENCY, Commands.setFrequency(state.frequency));
@@ -299,6 +312,54 @@ public final class Rig {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Scan
+
+    /**
+     * Steps through fromHz..toHz in stepHz from the current frequency and
+     * stops on busy channels. voiceOnly skips channels without voice.
+     */
+    public synchronized void startScan(long fromHz, long toHz, long stepHz, boolean voiceOnly) {
+        if (isOff() || stepHz <= 0 || toHz <= fromHz) {
+            return;
+        }
+        DiagLog.i(TAG, "scan " + fromHz + ".." + toHz + " step " + stepHz + (voiceOnly ? ", voice only" : ""));
+        scanner = new Scanner(new Scanner.Radio() {
+            @Override
+            public void tune(long hz) {
+                state.frequency = hz;
+                set(Keys.FREQUENCY, Commands.setFrequency(hz));
+            }
+
+            @Override
+            public void readSquelch() {
+                queue.read(Keys.meter(Commands.SQUELCH_OPEN), Commands.readMeter(Commands.SQUELCH_OPEN));
+            }
+        }, fromHz, toHz, stepHz, voiceOnly, state.frequency, System.currentTimeMillis());
+        state.scanning = true;
+        state.scanHolding = false;
+        stateChanged();
+    }
+
+    public synchronized void stopScan() {
+        if (scanner == null) {
+            return;
+        }
+        DiagLog.i(TAG, "scan stopped on " + scanner.channel());
+        scanner = null;
+        state.scanning = false;
+        state.scanHolding = false;
+        state.squelchOpen = RigState.UNKNOWN;
+        stateChanged();
+    }
+
+    /** From the voice detector: someone talks in the receive audio, or not. */
+    public synchronized void setVoice(boolean voice) {
+        if (scanner != null) {
+            scanner.voice(voice);
+        }
+    }
+
     public synchronized void sendCw(String text) {
         String t = text.toUpperCase(Locale.ROOT);
         for (int i = 0; i < t.length(); i += Commands.CW_TEXT_MAX) {
@@ -360,6 +421,9 @@ public final class Rig {
     public synchronized void setPtt(boolean on) {
         if (isOff()) {
             return;
+        }
+        if (on && scanner != null) {
+            stopScan(); // never transmit on whatever channel the scan is on
         }
         state.pttRequested = on;
         pttAt = System.currentTimeMillis();
@@ -560,6 +624,29 @@ public final class Rig {
         if (c != null) {
             state.framesOut++;
             sender.sendCiv(c.frameFor(state.civAddress));
+        }
+    }
+
+    /** Scanning and between channels: polling waits, the scan needs the queue. */
+    private boolean scanStepping() {
+        return scanner != null && !scanner.holding();
+    }
+
+    private void scanTick() {
+        if (scanner == null) {
+            return;
+        }
+        if (isOff()) {
+            stopScan();
+            return;
+        }
+        String event = scanner.tick(System.currentTimeMillis(), state);
+        if (event != null) {
+            DiagLog.i(TAG, "scan: " + event);
+        }
+        if (state.scanHolding != scanner.holding() || event != null) {
+            state.scanHolding = scanner.holding();
+            changed = true;
         }
     }
 

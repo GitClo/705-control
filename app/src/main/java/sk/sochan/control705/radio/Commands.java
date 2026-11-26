@@ -42,6 +42,7 @@ public final class Commands {
     public static final int TUNER = 0x01;
 
     // Sub commands of METER (15)
+    public static final int SQUELCH_OPEN = 0x01;
     public static final int S_METER = 0x02;
     public static final int OVERFLOW = 0x07;
     public static final int PO = 0x11;

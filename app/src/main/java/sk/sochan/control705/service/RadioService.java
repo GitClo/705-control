@@ -113,6 +113,10 @@ public class RadioService extends Service {
         voice = new VoiceMonitor(new VoiceMonitor.Listener() {
             @Override
             public void onVoiceChanged(final VoiceDetector.Result r) {
+                Rig rig = rig();
+                if (rig != null) {
+                    rig.setVoice(r.voice); // the scan keeps channels with voice
+                }
                 onMain(new Runnable() {
                     @Override
                     public void run() {

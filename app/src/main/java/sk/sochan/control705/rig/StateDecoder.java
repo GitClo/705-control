@@ -106,6 +106,10 @@ final class StateDecoder {
             s.overflow = f.at(2) != 0;
             return true;
         }
+        if (f.sub() == Commands.SQUELCH_OPEN && f.bodyLength() >= 3) {
+            s.squelchOpen = f.at(2) != 0 ? RigState.YES : RigState.NO;
+            return true;
+        }
         if (f.bodyLength() < 4) {
             return false;
         }

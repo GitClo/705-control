@@ -45,6 +45,13 @@ public final class RigState implements Cloneable {
     /** Whether an external tuner (AH-705) answers. */
     public int tunerAvailable = UNKNOWN;
 
+    /** YES while the squelch is open; read only while scanning. */
+    public int squelchOpen = UNKNOWN;
+
+    /** Software scan running; scanHolding: stopped on a busy channel. */
+    public boolean scanning;
+    public boolean scanHolding;
+
     // Meters, raw 0..255 (see MeterScale)
     public int sMeter;
     public boolean overflow;

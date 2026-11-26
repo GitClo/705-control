@@ -71,6 +71,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     private TextView txBadge;
     private TextView recBadge;
     private TextView voiceBadge;
+    private TextView scanBadge;
     private TextView vfoB;
     private FrequencyView frequency;
     private MeterView meter;
@@ -127,6 +128,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         txBadge = findViewById(R.id.tx_badge);
         recBadge = findViewById(R.id.rec_badge);
         voiceBadge = findViewById(R.id.voice_badge);
+        scanBadge = findViewById(R.id.scan_badge);
         vfoB = findViewById(R.id.vfo_b);
         frequency = findViewById(R.id.freq);
         meter = findViewById(R.id.meter);
@@ -637,6 +639,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
             frequency.setFrequency(0, false);
             meter.setReceive(0, false);
             txBadge.setVisibility(View.GONE);
+            scanBadge.setVisibility(View.GONE);
             return;
         }
         showVfo(s);
@@ -647,6 +650,8 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         }
         spectrum.setVfo(s.frequency, s.mode, s.filterWidth, s.transmitting);
         txBadge.setVisibility(s.transmitting ? View.VISIBLE : View.GONE);
+        scanBadge.setVisibility(s.scanning ? View.VISIBLE : View.GONE);
+        scanBadge.setText(s.scanHolding ? R.string.scan_hold : R.string.scan);
         pttButton.setActivated(s.transmitting);
         pttButton.setSelected(s.pttRequested || pttLatched);
         tuneButton.setVisibility(s.tunerAvailable == RigState.YES ? View.VISIBLE : View.GONE);

@@ -273,6 +273,11 @@ in center mode f1 is the centre and f2 the half span.
   radio scans between its program scan edges (here 446.0–446.2 MHz, set
   in the radio); `0E 00` gets OK and stops it. The VFO stays where the
   scan stopped.
+- **Squelch status `15 01`** (00 closed / 01 open) answers in ~10 ms.
+  Tuning onto a carrier, it reads open 80–100 ms after the frequency set;
+  tuning away, closed after 90–150 ms. An S9+ carrier (S-meter 164) did
+  not open the channels 12.5 kHz next to it. The app's software scan
+  builds on this (110 ms per channel plus the reads, ~7 channels/s).
 - **LAN audio level** (FM, measured 2026-11-29): with the squelch closed
   the radio sends exact zeros. Not changed by the AF gain (`14 01`; 0 %
   still gives full LAN audio). Received speech came at about -48 dBFS

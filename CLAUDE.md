@@ -37,7 +37,8 @@ app/src/main/java/sk/sochan/control705/
               Region, user picks it in onboarding/settings), FilterWidth,
               MeterScale
   rig/        Rig (monitor facade), RigState, CommandQueue, Command, Keys,
-              Poller, StateDecoder, ScopeAssembler
+              Poller, StateDecoder, ScopeAssembler, Scanner (software scan:
+              squelch 15 01 per channel, hold, voice-only skips)
   service/    RadioService (foreground, reconnect), RadioSession (link+rig+audio),
               WifiNetwork, KeepAwake, StatusNotification
   audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)

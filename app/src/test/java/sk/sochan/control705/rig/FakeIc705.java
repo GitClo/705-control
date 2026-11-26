@@ -24,11 +24,13 @@ final class FakeIc705 implements Rig.Sender {
     volatile boolean deaf;
     /** Answers without echoing, like wfweb's virtual rig. */
     volatile boolean noEcho;
+    /** Someone transmits here: the squelch opens when tuned to it. */
+    volatile long busyHz;
     volatile int frames;
 
     private Rig rig;
     private boolean ptt;
-    private long frequency = 14074000;
+    private volatile long frequency = 14074000;
     private final ExecutorService wire = Executors.newSingleThreadExecutor();
 
     void attach(Rig rig) {
@@ -86,6 +88,10 @@ final class FakeIc705 implements Rig.Sender {
         if (cmd == 0x15 && (sub == 0x11 || sub == 0x16)) {
             boolean tx = ptt && !txBlocked;
             send(Hex.of(new byte[]{0x15, (byte) sub}) + (tx ? " 00 38" : " 00 00"));
+            return;
+        }
+        if (cmd == 0x15 && sub == 0x01) {
+            send("15 01 " + (busyHz > 0 && frequency == busyHz ? "01" : "00"));
             return;
         }
         if (cmd == 0x25 && f.bodyLength() == 2) {
