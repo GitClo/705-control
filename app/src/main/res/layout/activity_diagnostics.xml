@@ -63,38 +63,50 @@
             android:textSize="10sp" />
     </ScrollView>
 
+    <!-- Two rows: four buttons don't fit next to each other on a phone -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp">
 
         <Button
             android:id="@+id/probe"
             style="@style/TonalButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:text="@string/diag_probe" />
 
         <Button
             android:id="@+id/radio_test"
             style="@style/TonalButton"
-            android:layout_marginStart="8dp"
-            android:text="@string/test_title" />
-
-        <View
             android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/test_title" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="12dp">
 
         <Button
             android:id="@+id/clear"
             style="@style/OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:text="@string/diag_clear" />
 
         <Button
             android:id="@+id/copy"
             style="@style/FilledButton"
+            android:layout_width="0dp"
             android:layout_marginStart="8dp"
+            android:layout_weight="1"
             android:text="@string/diag_copy" />
     </LinearLayout>
 </LinearLayout>
