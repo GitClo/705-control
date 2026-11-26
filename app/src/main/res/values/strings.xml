@@ -161,7 +161,7 @@
     <string name="test_supply_title">Power supply</string>
     <string name="test_supply_text">Run reads the supply voltage and current. Write in the notes at the end whether the radio runs on its battery or on external DC.</string>
     <string name="test_power_scale_title">RF power scale</string>
-    <string name="test_power_scale_text">Run sets RF power to 0, 25, 50, 75 and 100 % for 8 s each and reads it back; nothing is transmitted. For each step write in the notes what the radio\'s display shows (percent and watts). The old setting comes back at the end.</string>
+    <string name="test_power_scale_text">Run sets RF power to 0, 25, 50, 75 and 100 percent for 8 s each and reads it back; nothing is transmitted. For each step write in the notes what the radio\'s display shows (percent and watts). The old setting comes back at the end.</string>
     <string name="test_app_off_title">Power off from the app</string>
     <string name="test_app_off_text">Run sends power off (18 00) and watches the radio for 90 seconds. Note what the LED does.</string>
     <string name="test_app_on_title">Power on from the app</string>
