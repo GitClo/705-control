@@ -188,6 +188,10 @@ own frames right after connecting as this state and logs in again
 (wfweb's virtual rig answers but never echoes). Later in a session the
 radio may not answer for a few seconds (lost Wi-Fi packets: it asks for
 many of ours again) and then carries on; that is not this state.
+Once (2026-11-29, right after stopping a scan; not reproduced) a running
+session stopped all CI-V output, scope included, for minutes while the
+control and audio streams went on; a new login cured it. The app logs in
+again after 40 commands in a row without echo or answer (~12 s).
 
 ## 2. CI-V
 
@@ -265,6 +269,10 @@ in center mode f1 is the centre and f2 the half span.
   With "Charging (Power ON)" on and USB plugged in, Vd read 6.7–6.8 V,
   the same as the radio's own display.
 - **Latency:** answers come 20–40 ms after the command over home Wi-Fi.
+- **Scan (`0E`)** over LAN: `0E 01` (programmed scan) gets OK and the
+  radio scans between its program scan edges (here 446.0–446.2 MHz, set
+  in the radio); `0E 00` gets OK and stops it. The VFO stays where the
+  scan stopped.
 - **LAN audio level** (FM, measured 2026-11-29): with the squelch closed
   the radio sends exact zeros. Not changed by the AF gain (`14 01`; 0 %
   still gives full LAN audio). Received speech came at about -48 dBFS

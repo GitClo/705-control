@@ -1,7 +1,9 @@
 package sk.sochan.control705.rig;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
@@ -64,12 +66,18 @@ public final class Rig {
     /**
      * The IC-705 echoes every frame and answers every command, on or off.
      * After a session that wasn't logged out it may grant the streams and
-     * send scope data but ignore everything we send, echo included. That was
-     * only ever seen right after connecting, so only the start is checked:
-     * later gaps (lost Wi-Fi packets, a sleeping phone) recover by themselves.
+     * send scope data but ignore everything we send, echo included. Once a
+     * session went quiet the same way for minutes (all CI-V output stopped).
      * Echo alone isn't enough: wfweb's virtual rig answers without one.
      */
     private static final int NOT_LISTENING_MS = 3000;
+    /**
+     * Later in a session, short gaps are lost Wi-Fi packets and recover in
+     * seconds. Counted in unanswered commands, not time, so a phone that
+     * froze the app for a while doesn't count as a deaf radio. With the
+     * 300 ms reply timeout this is ~12 s of waiting.
+     */
+    private static final int NOT_LISTENING_COMMANDS = 40;
 
     private final Sender sender;
     private final Listener listener;
@@ -89,7 +97,11 @@ public final class Rig {
     private long startedAt;
     /** An echo or answer to one of our commands came since the start. */
     private boolean heardUs;
+    /** Commands in a row that timed out without echo or answer. */
+    private int unanswered;
     private boolean notListeningReported;
+    /** Reads the radio refused, logged once until it answers them again (FM refuses some every round). */
+    private final Set<String> refusedReads = new HashSet<>();
 
     public Rig(Sender sender, Listener listener) {
         this.sender = sender;
@@ -402,6 +414,7 @@ public final class Rig {
     private void handle(CivFrame f) {
         if (f.isEcho()) {
             heardUs = true;
+            unanswered = 0;
             return; // the radio sends back everything we send, on or off
         }
         if (f.to() != CivFrame.CONTROLLER && !f.isBroadcast()) {
@@ -411,6 +424,10 @@ public final class Rig {
         Command answered = queue.takeAnswered(f);
         if (answered != null) {
             heardUs = true;
+            unanswered = 0;
+            if (!f.isNg()) {
+                refusedReads.remove(answered.key);
+            }
         }
         if (f.isNg()) {
             refused(answered);
@@ -454,7 +471,9 @@ public final class Rig {
         }
         if (c.key.equals(Keys.TUNER)) {
             // No AH-705 attached
-            DiagLog.i(TAG, "radio refused (FA): " + c + ", no tuner");
+            if (state.tunerAvailable != RigState.NO) {
+                DiagLog.i(TAG, "radio refused (FA): " + c + ", no tuner");
+            }
             state.tunerAvailable = RigState.NO;
             state.tuner = 0;
             if (c.isSet) {
@@ -463,7 +482,9 @@ public final class Rig {
             changed = true;
             return;
         }
-        DiagLog.i(TAG, "radio refused (FA): " + c);
+        if (c.isSet || refusedReads.add(c.key)) {
+            DiagLog.i(TAG, "radio refused (FA): " + c);
+        }
         queue.forgetSet(c.key); // polling brings back the real value
         if (c.key.equals(Keys.FREQUENCY) && !c.isSet
                 && ++refusedHeartbeats >= OFF_AFTER_REFUSED_HEARTBEATS) {
@@ -476,7 +497,7 @@ public final class Rig {
     }
 
     private void timedOut(Command c) {
-        // A radio that stops answering altogether is caught by the connection's silence check
+        unanswered++; // counted by checkListening()
         if (c.probe != null) {
             c.probe.onResult(Hex.of(c.body), "timeout");
         }
@@ -543,9 +564,15 @@ public final class Rig {
     }
 
     private void checkListening() {
-        if (!heardUs && !notListeningReported && System.currentTimeMillis() - startedAt > NOT_LISTENING_MS) {
+        if (notListeningReported) {
+            return;
+        }
+        boolean deafAtStart = !heardUs && System.currentTimeMillis() - startedAt > NOT_LISTENING_MS;
+        boolean wentDeaf = unanswered >= NOT_LISTENING_COMMANDS;
+        if (deafAtStart || wentDeaf) {
             notListeningReported = true;
-            DiagLog.i(TAG, "no echo or answer for " + NOT_LISTENING_MS + " ms, the radio doesn't listen");
+            DiagLog.i(TAG, deafAtStart ? "no echo or answer since connecting, the radio doesn't listen"
+                    : unanswered + " commands without echo or answer, the radio doesn't listen");
             listener.onEvent(EVENT_NOT_LISTENING, null);
         }
     }

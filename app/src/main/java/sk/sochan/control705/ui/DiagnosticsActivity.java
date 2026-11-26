@@ -209,7 +209,8 @@ public class DiagnosticsActivity extends Activity {
         logScroll.post(new Runnable() {
             @Override
             public void run() {
-                logScroll.fullScroll(View.FOCUS_DOWN);
+                // Not fullScroll(): it moves the focus and steals it from the console
+                logScroll.scrollTo(0, log.getBottom());
             }
         });
     }

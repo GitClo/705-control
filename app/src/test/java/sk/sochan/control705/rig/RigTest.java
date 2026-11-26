@@ -138,10 +138,19 @@ public class RigTest {
     }
 
     @Test
-    public void laterGapsAreNotDeafness() throws InterruptedException {
-        radio.deaf = true; // answered at the start, then nothing for a while
+    public void shortGapsLaterAreNotDeafness() throws InterruptedException {
+        radio.deaf = true; // answered at the start, then nothing for 5 s
         Thread.sleep(5000);
+        radio.deaf = false;
+        Thread.sleep(1000);
         assertFalse(events.contains(Rig.EVENT_NOT_LISTENING));
+    }
+
+    @Test
+    public void noticesRadioGoingDeafLater() throws InterruptedException {
+        radio.deaf = true; // ~40 commands x 300 ms
+        Thread.sleep(16000);
+        assertEquals(1, Collections.frequency(events, Rig.EVENT_NOT_LISTENING));
     }
 
     @Test
