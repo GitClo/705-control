@@ -172,4 +172,17 @@
     <string name="test_key_on_text">Tap Run, then switch the radio on with its POWER button. The test watches for 90 seconds and reconnects when it can.</string>
     <string name="test_done_title">Done</string>
     <string name="test_done_text">Add notes if you have any, then save. The log goes to Downloads and the share menu opens, so you can send it right away.</string>
+    <!-- Wavelog -->
+    <string name="section_wavelog">Wavelog</string>
+    <string name="wavelog_enabled">Show the radio in Wavelog\'s Live QSO</string>
+    <string name="wavelog_url">Wavelog address</string>
+    <string name="wavelog_url_example" translatable="false">https://log.example.com</string>
+    <string name="wavelog_key">API key (read and write)</string>
+    <string name="wavelog_radio">Radio name in Wavelog</string>
+    <string name="wavelog_radio_default" translatable="false">IC-705</string>
+    <string name="wavelog_test">Test Wavelog</string>
+    <string name="wavelog_testing">Asking Wavelog…</string>
+    <string name="wavelog_ok">Wavelog %1$s answers, the key works.</string>
+    <string name="wavelog_failed">Test failed: %1$s</string>
+    <string name="wavelog_help">Sends the frequency, mode and power when they change, like WaveLogGate. Create the key in Wavelog under Account › API keys with read and write rights.</string>
 </resources>

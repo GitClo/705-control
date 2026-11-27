@@ -21,8 +21,14 @@ public final class AppSettings {
     private static final String TUNING_STEP = "tuningStep";
     private static final String REGION = "iaruRegion";
     private static final String ONBOARDED = "onboarded";
+    private static final String WAVELOG_ENABLED = "wavelogEnabled";
+    private static final String WAVELOG_URL = "wavelogUrl";
+    private static final String WAVELOG_KEY = "wavelogKey";
+    private static final String WAVELOG_RADIO = "wavelogRadio";
 
     public static final String DEFAULT_PORT = "50001";
+    /** How the radio shows up in Wavelog's Live QSO. */
+    public static final String DEFAULT_WAVELOG_RADIO = "IC-705";
     public static final String DEFAULT_SAMPLE_RATE = "48000";
     public static final String DEFAULT_TX_LATENCY = "150";
 
@@ -78,6 +84,32 @@ public final class AppSettings {
 
     public void setRegion(Region region) {
         prefs.edit().putInt(REGION, region.number()).apply();
+    }
+
+    public boolean wavelogEnabled() {
+        return prefs.getBoolean(WAVELOG_ENABLED, false);
+    }
+
+    public String wavelogUrl() {
+        return prefs.getString(WAVELOG_URL, "");
+    }
+
+    public String wavelogKey() {
+        return prefs.getString(WAVELOG_KEY, "");
+    }
+
+    public String wavelogRadioName() {
+        String name = prefs.getString(WAVELOG_RADIO, "").trim();
+        return name.isEmpty() ? DEFAULT_WAVELOG_RADIO : name;
+    }
+
+    public void saveWavelog(boolean enabled, String url, String key, String radioName) {
+        prefs.edit()
+                .putBoolean(WAVELOG_ENABLED, enabled)
+                .putString(WAVELOG_URL, url.trim())
+                .putString(WAVELOG_KEY, key.trim())
+                .putString(WAVELOG_RADIO, radioName.trim())
+                .apply();
     }
 
     public boolean onboarded() {

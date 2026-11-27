@@ -91,6 +91,7 @@ public class RadioService extends Service {
     private boolean muted;
     private RxRecorder recorder;
     private VoiceMonitor voice;
+    private final WavelogReporter wavelog = new WavelogReporter();
     private byte[] voiceModel;
     private float volume = 1f;
     private boolean rigChangePosted;
@@ -231,6 +232,14 @@ public class RadioService extends Service {
         }
     }
 
+    /** Picks up changed Wavelog settings while connected. */
+    public void applyWavelogSettings() {
+        Rig r = rig();
+        if (r != null && linkState == CONNECTED) {
+            wavelog.start(r, new AppSettings(this));
+        }
+    }
+
     /** The voice detector's last window, null before the first. */
     public VoiceDetector.Result voice() {
         return voice.latest();
@@ -361,6 +370,7 @@ public class RadioService extends Service {
                                 if (session == self[0]) {
                                     connectedAt = SystemClock.elapsedRealtime();
                                     setLinkState(CONNECTED, radioName, false);
+                                    wavelog.start(self[0].rig(), new AppSettings(RadioService.this));
                                 }
                             }
                         });
@@ -514,6 +524,7 @@ public class RadioService extends Service {
     private Thread closeSession(final boolean releaseWifi) {
         final RadioSession s = session;
         session = null;
+        wavelog.stop();
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {

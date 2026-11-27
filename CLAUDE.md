@@ -40,7 +40,8 @@ app/src/main/java/sk/sochan/control705/
               Poller, StateDecoder, ScopeAssembler, Scanner (software scan:
               squelch 15 01 per channel, hold, voice-only skips)
   service/    RadioService (foreground, reconnect), RadioSession (link+rig+audio),
-              WifiNetwork, KeepAwake, StatusNotification
+              WavelogReporter (Live QSO, own thread), WifiNetwork, KeepAwake,
+              StatusNotification
   audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)
   ui/         MainActivity, ConnectionStatus, Tuning, Controls (cards, keys,
               switches with lamps, buttons, sliders; see docs/DESIGN.md), Ui,
@@ -54,6 +55,8 @@ app/src/main/java/sk/sochan/control705/
   dsp/        Resampler (FIR low-pass + interpolation)
   vad/        SileroVad (ONNX model in assets), VoiceFeatures (voicing, level
               variation), VoiceDetector (hysteresis, silence gate)
+  logbook/    Wavelog: WavelogClient (HTTP /api/version, /api/radio), LiveStatus
+              (what/when to report: settled VFO, changes only, retry), Json
   log/        DiagLog (ring buffer 600 lines + sink + tap)
 app/src/test/java/…  JUnit 4 tests (see Tests)
 docs/PROTOCOL.md      protocol + CI-V + MEASURED IC-705 behaviour — read it first
@@ -61,7 +64,7 @@ docs/DESIGN.md        UI design system: palette, type, the three control kinds
 build.sh              build without Gradle (aapt/javac/d8|dx/apksigner)
 ```
 
-`lan`, `civ`, `radio`, `rig`, `dsp`, `vad`, `log` are plain Java (no
+`lan`, `civ`, `radio`, `rig`, `dsp`, `vad`, `logbook`, `log` are plain Java (no
 Android imports) and must stay that way, so they run in JVM tests.
 
 ## Architecture rules
@@ -164,6 +167,20 @@ Android imports) and must stay that way, so they run in JVM tests.
   (Matej decides: proprietary vs MIT/Apache). Don't change it unasked.
 - Avoid "Icom"/"IC-705" in app name or icon (trademark); "for IC-705" in
   descriptions is fine.
+
+## Wavelog
+
+- Live QSO like WaveLogGate: POST `{url}/index.php/api/radio` with JSON
+  `key, radio, frequency (Hz), mode, power`. Power whole watts (Wavelog 3.2
+  rejects decimals). Sent only after the VFO stayed put 1 s and only on
+  change (Wavelog asks not to poll); failures retried after 30 s, logged
+  once (tag `705/wavelog`). Modes hamlib style: USB/LSB/PKTUSB/CW/RTTY/FM/DSTAR.
+- Settings: URL, read+write API key, radio name, "Test Wavelog" (/api/version).
+- HTTP goes over Android's default network (not bound to the radio's Wi-Fi);
+  cleartext allowed for self-hosted Wavelog on the LAN.
+- Tests: `logbook/WavelogClientTest` against `FakeWavelog` (answers like
+  Api.php: 401 bad key, 403 read-only key). Real check: a throwaway Wavelog
+  in docker (wavelog + mariadb), table `cat` shows what arrived.
 
 ## Debugging
 
