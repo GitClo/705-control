@@ -34,7 +34,8 @@ public final class Band {
                 // Region 2: the US and Canadian channels reach beyond the WRC-15 band
                 new Band("60m", pick(r, 5351500, 5330500, 5351500), pick(r, 5366500, 5406400, 5366500), 0,
                         5357000, Mode.USB),
-                new Band("40m", 7000000, pick(r, 7200000, 7300000, 7300000), 3, 7100000, Mode.LSB),
+                // 7.2-7.3 MHz is amateur only in Region 2 (ITU)
+                new Band("40m", 7000000, pick(r, 7200000, 7300000, 7200000), 3, 7100000, Mode.LSB),
                 new Band("30m", 10100000, 10150000, 4, 10136000, Mode.USB),
                 new Band("20m", 14000000, 14350000, 5, 14200000, Mode.USB),
                 new Band("17m", 18068000, 18168000, 6, 18130000, Mode.USB),

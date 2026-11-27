@@ -12,7 +12,9 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import sk.sochan.control705.radio.Band;
 import sk.sochan.control705.radio.Level;
+import sk.sochan.control705.radio.Region;
 
 /** The rig against a fake radio that behaves like the measured IC-705. */
 public class RigTest {
@@ -103,6 +105,30 @@ public class RigTest {
         assertTrue(rig.snapshot().pttOn);
         assertFalse(rig.snapshot().transmitting);
         assertTrue(events.contains(Rig.EVENT_TX_REFUSED));
+    }
+
+    @Test
+    public void bandRecallInsideTheBand() throws InterruptedException {
+        Thread.sleep(300);
+        radio.bandStackHz = 433500000;
+        rig.gotoBand(seventyCm(Region.ONE));
+        Thread.sleep(400);
+        assertEquals(433500000, rig.snapshot().frequency);
+    }
+
+    @Test
+    public void bandRecallOutsideTheRegionGoesToTheDefault() throws InterruptedException {
+        // The radio's 70 cm register held 445 MHz; Region 1's band ends at 440
+        Thread.sleep(300);
+        radio.bandStackHz = 445000000;
+        rig.gotoBand(seventyCm(Region.ONE));
+        Thread.sleep(400);
+        assertEquals(433500000, rig.snapshot().frequency);
+    }
+
+    private static Band seventyCm(Region region) {
+        Band[] bands = Band.forRegion(region);
+        return bands[Band.indexOf(bands, 435000000)];
     }
 
     @Test

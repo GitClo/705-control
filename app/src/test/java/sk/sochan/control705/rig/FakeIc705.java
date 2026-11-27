@@ -26,6 +26,8 @@ final class FakeIc705 implements Rig.Sender {
     volatile boolean noEcho;
     /** Someone transmits here: the squelch opens when tuned to it. */
     volatile long busyHz;
+    /** What the band stacking register gives back on a recall. */
+    volatile long bandStackHz = 433500000;
     volatile int frames;
 
     private Rig rig;
@@ -96,6 +98,12 @@ final class FakeIc705 implements Rig.Sender {
         }
         if (cmd == 0x25 && f.bodyLength() == 2) {
             send(Hex.of(Hex.concat(Hex.bytes(0x25, sub), Bcd.encodeLE(frequency, 5))));
+            return;
+        }
+        if (cmd == 0x1a && sub == 0x01 && f.bodyLength() == 4) {
+            // Band recall: register, frequency, mode FM, filter 1
+            send("1a 01 " + Hex.of(f.bytes(), f.offset(2), 2) + " "
+                    + Hex.of(Bcd.encodeLE(bandStackHz, 5)) + " 05 01");
             return;
         }
         if (cmd == 0x05) {

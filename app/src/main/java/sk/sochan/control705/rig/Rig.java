@@ -94,7 +94,8 @@ public final class Rig {
     private int refusedHeartbeats;
     private long pttAt;
     private boolean txRefusedReported;
-    private boolean bandRecallPending;
+    /** The band whose stacking register we asked for, null if none pending. */
+    private Band recalledBand;
     private long startedAt;
     /** An echo or answer to one of our commands came since the start. */
     private boolean heardUs;
@@ -304,7 +305,7 @@ public final class Rig {
     /** Recalls the band's last frequency and mode from the radio, like its band key. */
     public synchronized void gotoBand(Band band) {
         if (band.register > 0) {
-            bandRecallPending = true;
+            recalledBand = band;
             set(Keys.BAND, Commands.recallBand(band.register));
         } else {
             setFrequency(band.defaultHz);
@@ -567,20 +568,32 @@ public final class Rig {
         }
     }
 
-    /** Answer to a band recall: the band's last frequency, mode and filter. */
+    /**
+     * Answer to a band recall: the band's last frequency, mode and filter.
+     * The radio's register spans more than the amateur band (its 70 cm
+     * register held 445 MHz, outside Region 1's 430-440): then go to the
+     * band's default instead, as if it had no register.
+     */
     private void bandRecalled(CivFrame f) {
-        if (!bandRecallPending || f.bodyLength() < 11) {
+        Band band = recalledBand;
+        if (band == null || f.bodyLength() < 11) {
             return;
         }
-        bandRecallPending = false;
+        recalledBand = null;
         long hz = Bcd.decodeLE(f.bytes(), f.offset(4), 5);
-        int mode = f.at(9);
+        if (hz < band.startHz || hz > band.endHz) {
+            DiagLog.i(TAG, "band " + band.name + ": the radio's last " + hz + " Hz is outside the band, going to "
+                    + band.defaultHz);
+            setFrequency(band.defaultHz);
+            setMode(band.defaultMode);
+            return;
+        }
         int filter = f.at(10);
         if (filter >= 1 && filter <= 3) {
             state.filter = filter;
         }
         setFrequency(hz);
-        setMode(mode);
+        setMode(f.at(9));
     }
 
     private void setPowered(int value) {

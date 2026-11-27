@@ -37,6 +37,7 @@ public class BandTest {
         assertEquals("70cm", bandAt(Region.THREE, 435000000));
         assertEquals("none", bandAt(Region.THREE, 425000000));
         assertEquals("2m", bandAt(Region.THREE, 147000000));
+        assertEquals("none", bandAt(Region.THREE, 7250000));
         assertEquals("80m", bandAt(Region.THREE, 3850000));
         assertEquals("none", bandAt(Region.THREE, 3950000));
     }
