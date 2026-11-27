@@ -1,6 +1,9 @@
 package sk.sochan.control705.ui.panels;
 
 import android.content.Context;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
 
 import sk.sochan.control705.radio.Function;
 import sk.sochan.control705.radio.Level;
@@ -23,39 +26,44 @@ public final class ReceivePanel extends Panel {
     private final Controls.Slider afGain;
     private final Controls.Slider rfGain;
     private final Controls.Slider squelch;
-    private final Controls.ChipGroup preamp;
-    private final Controls.ChipGroup agc;
-    private final Controls.ChipGroup noise;
+    private final Controls.Keys preamp;
+    private final Controls.Keys attenuator;
+    private final Controls.Keys agc;
+    private final Controls.Keys noise;
     private final Controls.Slider nbLevel;
     private final Controls.Slider nrLevel;
     private final Controls.Slider phoneVolume;
-    private final Controls.ChipGroup record;
+    private final Button record;
 
     public ReceivePanel(Context context, final PhoneAudioHost host) {
         super(context, host);
-        Controls.title(view, "Gain");
-        afGain = Controls.slider(view, "AF (radio)", 255, Controls.PERCENT, levelSetter(Level.AF_GAIN));
-        rfGain = Controls.slider(view, "RF", 255, Controls.PERCENT, levelSetter(Level.RF_GAIN));
-        squelch = Controls.slider(view, "Squelch", 255, Controls.PERCENT, levelSetter(Level.SQUELCH));
+        LinearLayout gain = Controls.card(view, "Gain");
+        afGain = Controls.slider(gain, "AF (radio)", 255, Controls.PERCENT, levelSetter(Level.AF_GAIN));
+        rfGain = Controls.slider(gain, "RF", 255, Controls.PERCENT, levelSetter(Level.RF_GAIN));
+        squelch = Controls.slider(gain, "Squelch", 255, Controls.PERCENT, levelSetter(Level.SQUELCH));
 
-        Controls.title(view, "Preamp / attenuator");
-        preamp = Controls.chips(view, 4, new String[]{"PRE OFF", "PRE 1", "PRE 2", "ATT 20"}, new Controls.OnChip() {
+        LinearLayout frontEnd = Controls.card(view, "Front end");
+        LinearLayout row = Controls.row(frontEnd);
+        preamp = Controls.keys(row, 3, new String[]{"OFF", "P.AMP 1", "P.AMP 2"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
-                if (r == null) {
-                    return;
-                }
-                if (i < 3) {
+                if (r != null) {
                     r.setFunction(Function.PREAMP, i);
-                } else {
+                }
+            }
+        });
+        attenuator = Controls.switches(row, 1, new String[]{"ATT"}, new Controls.OnChip() {
+            @Override
+            public void onChip(int i) {
+                Rig r = host.rig();
+                if (r != null) {
                     r.setAttenuator(r.snapshot().attenuator == 0);
                 }
             }
         });
-
-        Controls.title(view, "AGC");
-        agc = Controls.chips(view, 3, new String[]{"FAST", "MID", "SLOW"}, new Controls.OnChip() {
+        Controls.label(frontEnd, "AGC");
+        agc = Controls.keys(frontEnd, 3, new String[]{"FAST", "MID", "SLOW"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -65,19 +73,20 @@ public final class ReceivePanel extends Panel {
             }
         });
 
-        Controls.title(view, "Noise and notch");
+        LinearLayout noiseCard = Controls.card(view, "Noise");
         final Function[] noiseFunctions = {Function.NB, Function.NR, Function.AUTO_NOTCH, Function.MANUAL_NOTCH};
-        noise = Controls.chips(view, 4, new String[]{"NB", "NR", "AUTO N", "MAN N"}, new Controls.OnChip() {
-            @Override
-            public void onChip(int i) {
-                toggle(noiseFunctions[i]);
-            }
-        });
-        nbLevel = Controls.slider(view, "NB level", 255, Controls.PERCENT, levelSetter(Level.NB));
-        nrLevel = Controls.slider(view, "NR level", 255, Controls.PERCENT, levelSetter(Level.NR));
+        noise = Controls.switches(noiseCard, 2, new String[]{"NB", "NR", "Auto notch", "Manual notch"},
+                new Controls.OnChip() {
+                    @Override
+                    public void onChip(int i) {
+                        toggle(noiseFunctions[i]);
+                    }
+                });
+        nbLevel = Controls.slider(noiseCard, "NB level", 255, Controls.PERCENT, levelSetter(Level.NB));
+        nrLevel = Controls.slider(noiseCard, "NR level", 255, Controls.PERCENT, levelSetter(Level.NR));
 
-        Controls.title(view, "Phone");
-        phoneVolume = Controls.slider(view, "Volume", 100, new Controls.Format() {
+        LinearLayout phone = Controls.card(view, "Phone");
+        phoneVolume = Controls.slider(phone, "Volume", 100, new Controls.Format() {
             @Override
             public String format(int v) {
                 return v + " %";
@@ -88,16 +97,18 @@ public final class ReceivePanel extends Panel {
                 host.setPhoneVolume(v / 100f);
             }
         });
-        record = Controls.chips(view, 4, new String[]{"REC"}, new Controls.OnChip() {
+        record = Controls.button(phone, "", new View.OnClickListener() {
             @Override
-            public void onChip(int i) {
+            public void onClick(View v) {
                 host.setRecording(!host.isRecording());
             }
         });
+        showRecording(false);
+        Controls.hint(phone, "Recordings go to Downloads / 705 Control.");
     }
 
     public void showRecording(boolean on) {
-        record.setChecked(0, on);
+        Controls.showRunning(record, on, "Record", "Stop recording");
     }
 
     public void showPhoneVolume(float volume) {
@@ -110,7 +121,7 @@ public final class ReceivePanel extends Panel {
         rfGain.setValue(s.level(Level.RF_GAIN));
         squelch.setValue(s.level(Level.SQUELCH));
         preamp.select(s.function(Function.PREAMP));
-        preamp.setChecked(3, s.attenuator > 0);
+        attenuator.setChecked(0, s.attenuator > 0);
         agc.select(s.function(Function.AGC) - 1);
         noise.setChecked(0, s.isOn(Function.NB));
         noise.setChecked(1, s.isOn(Function.NR));

@@ -42,8 +42,9 @@ app/src/main/java/sk/sochan/control705/
   service/    RadioService (foreground, reconnect), RadioSession (link+rig+audio),
               WifiNetwork, KeepAwake, StatusNotification
   audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)
-  ui/         MainActivity, ConnectionStatus, Tuning, Controls, Ui, Settings-,
-              Onboarding-, DiagnosticsActivity, BatteryExemption
+  ui/         MainActivity, ConnectionStatus, Tuning, Controls (cards, keys,
+              switches with lamps, buttons, sliders; see docs/DESIGN.md), Ui,
+              Settings-, Onboarding-, DiagnosticsActivity, BatteryExemption
   ui/panels/  Panel + ModePanel, BandPanel, ReceivePanel, TransmitPanel,
               ScopePanel, CwPanel (the tabs)
   ui/views/   FrequencyView, MeterView, SpectrumView, DialView
@@ -56,6 +57,7 @@ app/src/main/java/sk/sochan/control705/
   log/        DiagLog (ring buffer 600 lines + sink + tap)
 app/src/test/java/…  JUnit 4 tests (see Tests)
 docs/PROTOCOL.md      protocol + CI-V + MEASURED IC-705 behaviour — read it first
+docs/DESIGN.md        UI design system: palette, type, the three control kinds
 build.sh              build without Gradle (aapt/javac/d8|dx/apksigner)
 ```
 

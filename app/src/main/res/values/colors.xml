@@ -1,24 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material 3 dark scheme (baseline). Android 12+ uses the dynamic colors in values-v31. -->
+<!-- "Field instrument" palette, see docs/DESIGN.md. Fixed on purpose: the
+     selected/lit amber and the TX red must look the same on every phone. -->
 <resources>
-    <color name="md_primary">#D0BCFF</color>
-    <color name="md_on_primary">#381E72</color>
-    <color name="md_primary_container">#4F378B</color>
-    <color name="md_on_primary_container">#EADDFF</color>
-    <color name="md_secondary_container">#4A4458</color>
-    <color name="md_on_secondary_container">#E8DEF8</color>
-    <color name="md_tertiary">#EFB8C8</color>
-    <color name="md_on_tertiary">#492532</color>
-    <color name="md_surface">#141218</color>
-    <color name="md_surface_container_low">#1D1B20</color>
-    <color name="md_surface_container">#211F26</color>
-    <color name="md_surface_container_high">#2B2930</color>
-    <color name="md_on_surface">#E6E0E9</color>
-    <color name="md_on_surface_variant">#CAC4D0</color>
-    <color name="md_outline">#938F99</color>
-    <color name="md_outline_variant">#49454F</color>
-    <color name="md_error">#F2B8B5</color>
-    <!-- Radio specific -->
-    <color name="tx_red">#FF5449</color>
-    <color name="meter_green">#7BDA9A</color>
+    <!-- Surfaces: warm graphite -->
+    <color name="bg">#0F1012</color>
+    <color name="card">#181A1D</color>
+    <color name="raised">#22252A</color>
+    <color name="hairline">#30343A</color>
+    <!-- Selected key, lit lamp, active tab -->
+    <color name="amber">#FFB547</color>
+    <color name="on_amber">#1A1206</color>
+    <!-- Background of a function key that is on -->
+    <color name="amber_dim">#3A2C14</color>
+    <!-- Text -->
+    <color name="text">#F2F2EF</color>
+    <color name="text_label">#A3A8AF</color>
+    <color name="text_silk">#6E747C</color>
+    <!-- Status -->
+    <color name="tx_red">#FF4B3E</color>
+    <color name="rx_green">#4FD68B</color>
+    <color name="fault">#FF8A80</color>
 </resources>

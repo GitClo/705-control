@@ -1,44 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorPrimary">@color/md_primary</item>
-        <item name="android:colorPrimaryDark">@color/md_surface</item>
-        <item name="android:colorAccent">@color/md_primary</item>
-        <item name="android:colorControlActivated">@color/md_primary</item>
-        <item name="android:colorControlNormal">@color/md_on_surface_variant</item>
-        <item name="android:colorBackground">@color/md_surface</item>
-        <item name="android:windowBackground">@color/md_surface</item>
+        <item name="android:colorPrimary">@color/amber</item>
+        <item name="android:colorPrimaryDark">@color/bg</item>
+        <item name="android:colorAccent">@color/amber</item>
+        <item name="android:colorControlActivated">@color/amber</item>
+        <item name="android:colorControlNormal">@color/text_label</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:textColorPrimary">@color/md_on_surface</item>
-        <item name="android:textColorSecondary">@color/md_on_surface_variant</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_label</item>
         <item name="android:alertDialogTheme">@style/AppDialog</item>
     </style>
 
     <style name="AppDialog" parent="@android:style/Theme.Material.Dialog.Alert">
-        <item name="android:colorAccent">@color/md_primary</item>
-        <item name="android:colorBackground">@color/md_surface_container_high</item>
-        <item name="android:textColorPrimary">@color/md_on_surface</item>
-        <item name="android:textColorSecondary">@color/md_on_surface_variant</item>
+        <item name="android:colorAccent">@color/amber</item>
+        <item name="android:colorBackground">@color/raised</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_label</item>
     </style>
 
     <!-- M3 type scale -->
     <style name="TitleLarge">
         <item name="android:textSize">22sp</item>
-        <item name="android:textColor">@color/md_on_surface</item>
+        <item name="android:textColor">@color/text</item>
     </style>
 
-    <style name="TitleSmall">
+    <!-- Printed on the front panel: small, uppercase, spaced out -->
+    <style name="SectionLabel">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.1</item>
+        <item name="android:textColor">@color/text_silk</item>
+    </style>
+
+    <!-- Values read off the radio: tabular figures -->
+    <style name="Readout">
         <item name="android:textSize">14sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/md_primary</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/text</item>
+    </style>
+
+    <style name="ControlLabel">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/text_label</item>
+    </style>
+
+    <style name="Badge">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:visibility">gone</item>
     </style>
 
     <style name="BodyMedium">
         <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/md_on_surface_variant</item>
+        <item name="android:textColor">@color/text_label</item>
     </style>
 
     <style name="LabelLarge">
@@ -51,7 +80,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">40dp</item>
         <item name="android:background">@drawable/btn_filled</item>
-        <item name="android:textColor">@color/md_on_primary</item>
+        <item name="android:textColor">@color/on_amber</item>
         <item name="android:paddingLeft">24dp</item>
         <item name="android:paddingRight">24dp</item>
         <item name="android:stateListAnimator">@null</item>
@@ -59,7 +88,7 @@
 
     <style name="TonalButton" parent="FilledButton">
         <item name="android:background">@drawable/btn_tonal</item>
-        <item name="android:textColor">@color/md_on_secondary_container</item>
+        <item name="android:textColor">@color/text</item>
     </style>
 
     <style name="OutlinedButton" parent="FilledButton">
@@ -79,8 +108,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>
         <item name="android:background">@drawable/bg_field</item>
-        <item name="android:textColor">@color/md_on_surface</item>
-        <item name="android:textColorHint">@color/md_outline</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textColorHint">@color/text_silk</item>
         <item name="android:textSize">16sp</item>
         <item name="android:singleLine">true</item>
     </style>
@@ -90,7 +119,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">16dp</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/md_on_surface_variant</item>
+        <item name="android:textColor">@color/text_label</item>
     </style>
 
     <style name="Hint">
@@ -98,7 +127,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/md_outline</item>
+        <item name="android:textColor">@color/text_silk</item>
     </style>
 
     <style name="OnbTitle">
@@ -106,7 +135,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginBottom">16dp</item>
         <item name="android:textSize">28sp</item>
-        <item name="android:textColor">@color/md_on_surface</item>
+        <item name="android:textColor">@color/text</item>
     </style>
 
     <style name="OnbStep">
@@ -117,10 +146,10 @@
         <item name="android:padding">16dp</item>
         <item name="android:lineSpacingMultiplier">1.2</item>
         <item name="android:textSize">15sp</item>
-        <item name="android:textColor">@color/md_on_surface</item>
+        <item name="android:textColor">@color/text</item>
     </style>
 
-    <style name="SectionTitle" parent="TitleSmall">
+    <style name="SectionTitle" parent="SectionLabel">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">24dp</item>

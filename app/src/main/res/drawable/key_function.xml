@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On/off key: dark amber with a thin amber edge while on; the lamp (lamp.xml) says the rest -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <selector>
+            <item android:state_activated="true">
+                <shape>
+                    <corners android:radius="8dp" />
+                    <solid android:color="@color/amber_dim" />
+                    <stroke android:width="1dp" android:color="#66FFB547" />
+                </shape>
+            </item>
+            <item>
+                <shape>
+                    <corners android:radius="8dp" />
+                    <solid android:color="@color/raised" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

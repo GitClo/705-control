@@ -37,10 +37,10 @@ public class DialView extends View {
     public DialView(Context context, AttributeSet attrs) {
         super(context, attrs);
         spacing = Ui.dp(context, 14);
-        tick.setColor(context.getColor(R.color.md_outline));
+        tick.setColor(context.getColor(R.color.text_silk));
         tick.setStrokeWidth(Ui.dp(context, 1.5f));
         tick.setStrokeCap(Paint.Cap.ROUND);
-        center.setColor(context.getColor(R.color.md_primary));
+        center.setColor(context.getColor(R.color.amber));
         center.setStrokeWidth(Ui.dp(context, 3));
         center.setStrokeCap(Paint.Cap.ROUND);
         scroller = new OverScroller(context);

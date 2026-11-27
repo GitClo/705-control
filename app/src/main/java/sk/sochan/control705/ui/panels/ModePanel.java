@@ -2,6 +2,7 @@ package sk.sochan.control705.ui.panels;
 
 import android.content.Context;
 import android.view.View;
+import android.widget.LinearLayout;
 
 import java.util.Locale;
 
@@ -17,21 +18,22 @@ public final class ModePanel extends Panel {
 
     private static final int PBT_CENTER = 128;
 
-    private final Controls.ChipGroup modes;
-    private final Controls.ChipGroup filters;
+    private final Controls.Keys modes;
+    private final Controls.Keys filters;
+    private final Controls.Keys data;
     private final Controls.Slider width;
     private final Controls.Slider pbtInner;
     private final Controls.Slider pbtOuter;
     private int mode = Mode.USB;
 
-    public ModePanel(Context context, Host host) {
+    public ModePanel(Context context, final Host host) {
         super(context, host);
         String[] modeNames = new String[Mode.ALL.length];
         for (int i = 0; i < modeNames.length; i++) {
             modeNames[i] = Mode.name(Mode.ALL[i]);
         }
-        Controls.title(view, "Operating mode");
-        modes = Controls.chips(view, 5, modeNames, new Controls.OnChip() {
+        LinearLayout modeCard = Controls.card(view, "Operating mode");
+        modes = Controls.keys(modeCard, 4, modeNames, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -41,22 +43,27 @@ public final class ModePanel extends Panel {
             }
         });
 
-        Controls.title(view, "Filter");
-        filters = Controls.chips(view, 4, new String[]{"FIL1", "FIL2", "FIL3", "DATA"}, new Controls.OnChip() {
+        LinearLayout filterCard = Controls.card(view, "Filter");
+        LinearLayout row = Controls.row(filterCard);
+        filters = Controls.keys(row, 3, new String[]{"FIL1", "FIL2", "FIL3"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
-                if (r == null) {
-                    return;
-                }
-                if (i < 3) {
+                if (r != null) {
                     r.setFilter(i + 1);
-                } else {
+                }
+            }
+        });
+        data = Controls.switches(row, 1, new String[]{"DATA"}, new Controls.OnChip() {
+            @Override
+            public void onChip(int i) {
+                Rig r = host.rig();
+                if (r != null) {
                     r.setDataMode(!r.snapshot().dataMode);
                 }
             }
         });
-        width = Controls.slider(view, "Width", FilterWidth.MAX_INDEX, new Controls.Format() {
+        width = Controls.slider(filterCard, "Width", FilterWidth.MAX_INDEX, new Controls.Format() {
             @Override
             public String format(int index) {
                 int hz = FilterWidth.hz(mode, index);
@@ -72,24 +79,25 @@ public final class ModePanel extends Panel {
             }
         });
 
+        LinearLayout pbtCard = Controls.card(view, "Passband tuning");
         Controls.Format offset = new Controls.Format() {
             @Override
             public String format(int v) {
                 return String.valueOf(v - PBT_CENTER);
             }
         };
-        pbtInner = Controls.slider(view, "PBT inner", 255, offset, levelSetter(Level.PBT_INNER));
-        pbtOuter = Controls.slider(view, "PBT outer", 255, offset, levelSetter(Level.PBT_OUTER));
-        Controls.chips(view, 2, new String[]{"Reset PBT", ""}, new Controls.OnChip() {
+        pbtInner = Controls.slider(pbtCard, "Inner", 255, offset, levelSetter(Level.PBT_INNER));
+        pbtOuter = Controls.slider(pbtCard, "Outer", 255, offset, levelSetter(Level.PBT_OUTER));
+        Controls.button(pbtCard, "Reset PBT", new View.OnClickListener() {
             @Override
-            public void onChip(int i) {
+            public void onClick(View v) {
                 Rig r = host.rig();
-                if (r != null && i == 0) {
+                if (r != null) {
                     r.setLevel(Level.PBT_INNER, PBT_CENTER);
                     r.setLevel(Level.PBT_OUTER, PBT_CENTER);
                 }
             }
-        }).chips[1].setVisibility(View.INVISIBLE);
+        });
     }
 
     @Override
@@ -97,7 +105,7 @@ public final class ModePanel extends Panel {
         mode = s.mode;
         modes.select(indexOf(Mode.ALL, s.mode));
         filters.select(s.filter - 1);
-        filters.setChecked(3, s.dataMode);
+        data.setChecked(0, s.dataMode);
         if (s.filterWidth > 0) {
             width.setValue(FilterWidth.index(s.mode, s.filterWidth));
         }

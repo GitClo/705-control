@@ -1,6 +1,7 @@
 package sk.sochan.control705.ui.panels;
 
 import android.content.Context;
+import android.widget.LinearLayout;
 
 import java.util.Locale;
 
@@ -21,16 +22,16 @@ public final class ScopePanel extends Panel {
     /** REF slider: 0.5 dB steps from -20 to +20 dB, 40 = 0 dB */
     private static final int REF_STEPS = 80;
 
-    private final Controls.ChipGroup toggles;
-    private final Controls.ChipGroup modes;
-    private final Controls.ChipGroup spans;
-    private final Controls.ChipGroup speeds;
+    private final Controls.Keys toggles;
+    private final Controls.Keys modes;
+    private final Controls.Keys spans;
+    private final Controls.Keys speeds;
     private final Controls.Slider ref;
 
     public ScopePanel(Context context, final ScopeHost host) {
         super(context, host);
-        Controls.title(view, "Scope");
-        toggles = Controls.chips(view, 2, new String[]{"ON", "HOLD"}, new Controls.OnChip() {
+        LinearLayout scope = Controls.card(view, "Scope");
+        toggles = Controls.switches(scope, 2, new String[]{"Scope on", "Hold"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -48,7 +49,8 @@ public final class ScopePanel extends Panel {
                 }
             }
         });
-        modes = Controls.chips(view, 4, new String[]{"CENTER", "FIXED", "SCR-C", "SCR-F"}, new Controls.OnChip() {
+        Controls.label(scope, "Mode");
+        modes = Controls.keys(scope, 4, new String[]{"CENTER", "FIXED", "SCR-C", "SCR-F"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -58,12 +60,12 @@ public final class ScopePanel extends Panel {
             }
         });
 
-        Controls.title(view, "Span (CENTER)");
+        LinearLayout spanCard = Controls.card(view, "Span (center mode)");
         String[] spanNames = new String[SPANS.length];
         for (int i = 0; i < SPANS.length; i++) {
             spanNames[i] = "±" + (SPANS[i] % 1000 == 0 ? String.valueOf(SPANS[i] / 1000) : String.valueOf(SPANS[i] / 1000.0)) + "k";
         }
-        spans = Controls.chips(view, 4, spanNames, new Controls.OnChip() {
+        spans = Controls.keys(spanCard, 4, spanNames, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -73,8 +75,8 @@ public final class ScopePanel extends Panel {
             }
         });
 
-        Controls.title(view, "Speed and reference");
-        speeds = Controls.chips(view, 3, new String[]{"FAST", "MID", "SLOW"}, new Controls.OnChip() {
+        LinearLayout speedCard = Controls.card(view, "Speed and reference");
+        speeds = Controls.keys(speedCard, 3, new String[]{"FAST", "MID", "SLOW"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -83,7 +85,7 @@ public final class ScopePanel extends Panel {
                 }
             }
         });
-        ref = Controls.slider(view, "REF", REF_STEPS, new Controls.Format() {
+        ref = Controls.slider(speedCard, "Reference", REF_STEPS, new Controls.Format() {
             @Override
             public String format(int v) {
                 return String.format(Locale.US, "%+.1f dB", (v - REF_STEPS / 2) / 2f);

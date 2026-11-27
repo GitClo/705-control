@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -38,11 +39,13 @@ public class MeterView extends View {
 
     public MeterView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        track.setColor(context.getColor(R.color.md_surface_container_high));
-        text.setColor(context.getColor(R.color.md_on_surface_variant));
-        text.setTextSize(Ui.sp(context, 11));
-        valueText.setColor(context.getColor(R.color.md_on_surface));
-        valueText.setTextSize(Ui.sp(context, 14));
+        track.setColor(context.getColor(R.color.raised));
+        text.setColor(context.getColor(R.color.text_silk));
+        text.setTextSize(Ui.sp(context, 10));
+        text.setFontFeatureSettings("tnum");
+        valueText.setColor(context.getColor(R.color.text));
+        valueText.setTextSize(Ui.sp(context, 15));
+        valueText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         valueText.setTextAlign(Paint.Align.RIGHT);
         valueText.setFontFeatureSettings("tnum");
     }
@@ -64,11 +67,12 @@ public class MeterView extends View {
 
     @Override
     protected void onDraw(Canvas c) {
-        float pad = Ui.dp(getContext(), 16);
-        float valueW = Ui.dp(getContext(), 96);
+        // Sits inside the VFO card, which has the padding
+        float pad = 0;
+        float valueW = Ui.dp(getContext(), 72);
         float left = pad;
         float right = getWidth() - pad - valueW;
-        float barH = Ui.dp(getContext(), 8);
+        float barH = Ui.dp(getContext(), 6);
         float barTop = getHeight() * 0.62f - barH / 2;
         float max = tx ? 255 : 241;
         int raw = tx ? power : sMeter;
@@ -78,15 +82,7 @@ public class MeterView extends View {
         peak = Math.max(frac, peak - 0.01f);
         rect.set(left, barTop, right, barTop + barH);
         c.drawRoundRect(rect, barH / 2, barH / 2, track);
-        int color;
-        if (tx) {
-            color = getContext().getColor(R.color.tx_red);
-        } else if (raw > 120) {
-            color = getContext().getColor(R.color.md_tertiary);
-        } else {
-            color = getContext().getColor(R.color.md_primary);
-        }
-        bar.setColor(color);
+        bar.setColor(getContext().getColor(tx ? R.color.tx_red : R.color.rx_green));
         rect.set(left, barTop, left + (right - left) * frac, barTop + barH);
         c.drawRoundRect(rect, barH / 2, barH / 2, bar);
         float px = left + (right - left) * peak;

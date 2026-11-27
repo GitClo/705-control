@@ -5,14 +5,14 @@
         <shape>
             <corners android:radius="4dp" />
             <size android:width="24dp" android:height="8dp" />
-            <solid android:color="@color/md_primary" />
+            <solid android:color="@color/amber" />
         </shape>
     </item>
     <item>
         <shape>
             <corners android:radius="4dp" />
             <size android:width="8dp" android:height="8dp" />
-            <solid android:color="@color/md_outline_variant" />
+            <solid android:color="@color/hairline" />
         </shape>
     </item>
 </selector>

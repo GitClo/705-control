@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- M3 filter chip: outlined, filled with secondary container when selected -->
+<!-- Select-one key: solid amber when it is the selected one -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="#33FFFFFF">
     <item>
@@ -7,13 +7,13 @@
             <item android:state_activated="true">
                 <shape>
                     <corners android:radius="8dp" />
-                    <solid android:color="@color/md_secondary_container" />
+                    <solid android:color="@color/amber" />
                 </shape>
             </item>
             <item>
                 <shape>
                     <corners android:radius="8dp" />
-                    <stroke android:width="1dp" android:color="@color/md_outline_variant" />
+                    <solid android:color="@color/raised" />
                 </shape>
             </item>
         </selector>

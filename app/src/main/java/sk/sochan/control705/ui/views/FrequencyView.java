@@ -23,8 +23,13 @@ public class FrequencyView extends View {
         void onFrequencyTap();
     }
 
+    /** The Hz digits are drawn smaller: one reads the MHz and kHz. */
+    private static final int HZ_DIGITS = 3;
+    private static final float HZ_SCALE = 0.7f;
+
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint dimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint hzPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dragPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float stepPx;
     private long freq;
     private boolean transmitting;
@@ -43,9 +48,10 @@ public class FrequencyView extends View {
         Typeface tf = Typeface.create("sans-serif-light", Typeface.NORMAL);
         paint.setTypeface(tf);
         paint.setFontFeatureSettings("tnum");
-        paint.setColor(context.getColor(R.color.md_on_surface));
-        dimPaint.set(paint);
-        dimPaint.setColor(context.getColor(R.color.md_outline_variant));
+        paint.setColor(context.getColor(R.color.text));
+        hzPaint.set(paint);
+        dragPaint.set(paint);
+        dragPaint.setColor(context.getColor(R.color.amber));
         stepPx = Ui.dp(context, 18);
     }
 
@@ -70,40 +76,60 @@ public class FrequencyView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         // Fit "470.000.000" into the width
         float size = h * 0.8f;
-        paint.setTextSize(size);
-        float wanted = paint.measureText("000.000.000");
+        setTextSize(size);
+        float wanted = width("000.000.000");
         if (wanted > w * 0.98f) {
-            size *= w * 0.98f / wanted;
+            setTextSize(size * w * 0.98f / wanted);
         }
+    }
+
+    private void setTextSize(float size) {
         paint.setTextSize(size);
-        dimPaint.setTextSize(size);
+        hzPaint.setTextSize(size * HZ_SCALE);
+    }
+
+    private Paint paintOf(String s, int i) {
+        return i >= s.length() - HZ_DIGITS ? hzPaint : paint;
+    }
+
+    private float width(String s) {
+        return left(s, s.length());
+    }
+
+    /** Offset of character i from the start of the text. */
+    private float left(String s, int i) {
+        int split = Math.min(i, s.length() - HZ_DIGITS);
+        float x = paint.measureText(s, 0, split);
+        if (i > split) {
+            x += hzPaint.measureText(s, split, i);
+        }
+        return x;
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         String s = text();
-        float width = paint.measureText(s);
-        float x = getWidth() - width;
+        float x = getWidth() - width(s);
         float y = getHeight() / 2f - (paint.descent() + paint.ascent()) / 2f;
-        paint.setColor(getContext().getColor(transmitting ? R.color.tx_red : R.color.md_on_surface));
-        // Leading zeros of the MHz part dimmed would need padding; just draw the text,
-        // and underline the digit being dragged.
-        canvas.drawText(s, x, y, paint);
+        paint.setColor(getContext().getColor(transmitting ? R.color.tx_red : R.color.text));
+        hzPaint.setColor(getContext().getColor(transmitting ? R.color.tx_red : R.color.text_label));
+        int split = s.length() - HZ_DIGITS;
+        canvas.drawText(s, 0, split, x, y, paint);
+        canvas.drawText(s, split, s.length(), x + left(s, split), y, hzPaint);
+        // Underline the digit being dragged
         if (activeChar >= 0 && activeChar < s.length()) {
-            float cx = x + paint.measureText(s, 0, activeChar);
-            float cw = paint.measureText(s, activeChar, activeChar + 1);
-            dimPaint.setColor(getContext().getColor(R.color.md_primary));
-            canvas.drawRect(cx, getHeight() - Ui.dp(getContext(), 3), cx + cw, getHeight(), dimPaint);
+            float cx = x + left(s, activeChar);
+            float cw = paintOf(s, activeChar).measureText(s, activeChar, activeChar + 1);
+            canvas.drawRect(cx, getHeight() - Ui.dp(getContext(), 3), cx + cw, getHeight(), dragPaint);
         }
     }
 
     /** Index of the character under x, or -1. */
     private int charAt(float x) {
         String s = text();
-        float start = getWidth() - paint.measureText(s);
+        float start = getWidth() - width(s);
         for (int i = 0; i < s.length(); i++) {
-            float right = start + paint.measureText(s, 0, i + 1);
-            if (x < right) {
+            if (x < start + left(s, i + 1)) {
                 return i;
             }
         }

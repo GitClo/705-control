@@ -14,8 +14,8 @@ public final class Mode {
     public static final int RTTY_R = 0x08;
     public static final int DV = 0x17;
 
-    /** In the order the mode picker shows them. */
-    public static final int[] ALL = {LSB, USB, AM, CW, CW_R, RTTY, RTTY_R, FM, WFM, DV};
+    /** In the order the mode picker shows them: phone, CW, RTTY, the rest (four per row). */
+    public static final int[] ALL = {LSB, USB, AM, FM, CW, CW_R, RTTY, RTTY_R, WFM, DV};
 
     private Mode() {
     }

@@ -14,6 +14,7 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
@@ -539,8 +540,15 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
 
         LinearLayout tabRow = findViewById(R.id.tabs);
         for (int i = 0; i < names.length; i++) {
-            TextView t = Controls.chip(this, getString(names[i]));
-            t.setPadding(Ui.dpi(this, 16), 0, Ui.dpi(this, 16), 0);
+            TextView t = new TextView(this);
+            t.setText(names[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setTextAppearance(R.style.LabelLarge);
+            t.setTextSize(13);
+            t.setLetterSpacing(0.06f);
+            t.setTextColor(getColorStateList(R.color.tab_text));
+            t.setBackgroundResource(R.drawable.tab);
+            t.setSingleLine(true);
             final int index = i;
             t.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -548,11 +556,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
                     selectTab(index);
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            int m = Ui.dpi(this, 4);
-            lp.setMargins(m, m, m, m);
-            tabRow.addView(t, lp);
+            tabRow.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             tabs.add(t);
         }
         selectTab(0);
@@ -665,9 +669,9 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         frequency.setFrequency(s.frequency, s.transmitting);
         String mode = "";
         if (s.mode >= 0) {
-            mode = Mode.name(s.mode) + (s.dataMode ? "-D" : "") + "  FIL" + s.filter;
+            mode = Mode.name(s.mode) + (s.dataMode ? "-D" : "") + " · FIL" + s.filter;
             if (s.filterWidth > 0 && Mode.hasPassband(s.mode)) {
-                mode += String.format(Locale.US, "  %.1f kHz", s.filterWidth / 1000f);
+                mode += String.format(Locale.US, " · %.1f kHz", s.filterWidth / 1000f);
             }
         }
         modeLabel.setText(mode);

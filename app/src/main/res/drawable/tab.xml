@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text tab: amber underline under the active one -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#22FFFFFF">
+    <item>
+        <selector>
+            <item android:state_activated="true">
+                <layer-list>
+                    <item
+                        android:height="3dp"
+                        android:gravity="bottom"
+                        android:left="14dp"
+                        android:right="14dp">
+                        <shape>
+                            <corners android:topLeftRadius="3dp" android:topRightRadius="3dp" />
+                            <solid android:color="@color/amber" />
+                        </shape>
+                    </item>
+                </layer-list>
+            </item>
+            <item android:drawable="@android:color/transparent" />
+        </selector>
+    </item>
+</ripple>

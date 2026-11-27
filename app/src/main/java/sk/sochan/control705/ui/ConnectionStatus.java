@@ -77,11 +77,11 @@ final class ConnectionStatus {
     private void showDot(int powered) {
         int color;
         if (linkState == RadioService.CONNECTED && powered == RigState.YES) {
-            color = R.color.meter_green;
+            color = R.color.rx_green;
         } else if (linkState != RadioService.DISCONNECTED) {
-            color = R.color.md_tertiary;
+            color = R.color.amber;
         } else {
-            color = linkError ? R.color.tx_red : R.color.md_outline;
+            color = linkError ? R.color.tx_red : R.color.text_silk;
         }
         dot.setBackgroundTintList(ColorStateList.valueOf(activity.getColor(color)));
     }
@@ -94,7 +94,7 @@ final class ConnectionStatus {
                     ? R.string.supply_battery : R.string.supply_external, volts);
         }
         subtitle.setText(text);
-        subtitle.setTextColor(activity.getColor(linkError ? R.color.md_error : R.color.md_on_surface_variant));
+        subtitle.setTextColor(activity.getColor(linkError ? R.color.fault : R.color.text_label));
     }
 
     private void showCard(int powered, boolean configured) {

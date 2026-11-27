@@ -68,20 +68,21 @@ public class SpectrumView extends View {
 
     public SpectrumView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        int primary = context.getColor(R.color.md_primary);
-        line.setColor(primary);
+        int trace = context.getColor(R.color.text);
+        line.setColor(trace);
+        line.setAlpha(210);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(Ui.dp(context, 1.2f));
-        fill.setColor(primary);
-        fill.setAlpha(60);
-        grid.setColor(context.getColor(R.color.md_outline_variant));
+        fill.setColor(trace);
+        fill.setAlpha(28);
+        grid.setColor(context.getColor(R.color.hairline));
         grid.setStrokeWidth(1);
-        label.setColor(context.getColor(R.color.md_on_surface));
+        label.setColor(context.getColor(R.color.text));
         label.setTextSize(Ui.sp(context, 10));
         // Keeps the labels readable over signal peaks
-        labelBackground.setColor(context.getColor(R.color.md_surface));
+        labelBackground.setColor(context.getColor(R.color.bg));
         labelBackground.setAlpha(190);
-        marker.setColor(context.getColor(R.color.tx_red));
+        marker.setColor(context.getColor(R.color.amber));
         marker.setStrokeWidth(Ui.dp(context, 1.5f));
         passband.setColor(Color.WHITE);
         passband.setAlpha(28);
@@ -170,7 +171,7 @@ public class SpectrumView extends View {
     protected void onDraw(Canvas c) {
         int w = getWidth();
         float sh = specHeight();
-        c.drawColor(getContext().getColor(R.color.md_surface_container_low));
+        c.drawColor(getContext().getColor(R.color.bg));
 
         // Waterfall: newest row at the top, drawn from the ring buffer in two parts
         if (waterfall != null && rowsFilled > 0) {
@@ -193,7 +194,7 @@ public class SpectrumView extends View {
         // Spectrum background and grid
         c.save();
         c.clipRect(0, 0, w, sh);
-        c.drawColor(getContext().getColor(R.color.md_surface_container_low));
+        c.drawColor(getContext().getColor(R.color.bg));
         for (int i = 1; i < 4; i++) {
             c.drawLine(0, sh * i / 4, w, sh * i / 4, grid);
         }

@@ -3,7 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_surface"
+    android:background="@color/bg"
     android:orientation="vertical">
 
     <!-- Top app bar -->
@@ -34,8 +34,9 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:text="@string/app_name"
-                android:textAppearance="@style/TitleLarge"
-                android:textSize="18sp" />
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/text"
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/subtitle"
@@ -66,7 +67,7 @@
             android:src="@drawable/ic_power" />
     </LinearLayout>
 
-    <!-- VFO card -->
+    <!-- VFO display: mode and status, the frequency, the meter -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -75,9 +76,9 @@
         android:background="@drawable/bg_card"
         android:orientation="vertical"
         android:paddingStart="16dp"
-        android:paddingTop="8dp"
+        android:paddingTop="10dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="6dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -89,66 +90,38 @@
                 android:id="@+id/mode_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAppearance="@style/TitleSmall" />
+                android:singleLine="true"
+                android:textAppearance="@style/Readout" />
 
             <TextView
                 android:id="@+id/tx_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_card"
+                style="@style/Badge"
+                android:background="@drawable/bg_badge"
                 android:backgroundTint="@color/tx_red"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
                 android:text="@string/tx"
-                android:textColor="#FFFFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textColor="@color/text" />
 
             <TextView
                 android:id="@+id/rec_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_card"
+                style="@style/Badge"
+                android:background="@drawable/bg_badge"
                 android:backgroundTint="@color/tx_red"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
                 android:text="@string/rec"
-                android:textColor="#FFFFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textColor="@color/text" />
 
             <TextView
                 android:id="@+id/scan_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_card"
-                android:backgroundTint="@color/md_tertiary"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:textColor="@color/md_on_tertiary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                style="@style/Badge"
+                android:background="@drawable/bg_badge_outline"
+                android:textColor="@color/amber" />
 
             <TextView
                 android:id="@+id/voice_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_card"
-                android:backgroundTint="@color/md_primary"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
+                style="@style/Badge"
+                android:background="@drawable/bg_badge"
+                android:backgroundTint="@color/rx_green"
                 android:text="@string/voice"
-                android:textColor="@color/md_on_primary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textColor="@color/on_amber" />
 
             <View
                 android:layout_width="0dp"
@@ -159,8 +132,10 @@
                 android:id="@+id/vfo_b"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFeatureSettings="tnum"
-                android:textAppearance="@style/BodyMedium"
+                android:layout_marginStart="8dp"
+                android:singleLine="true"
+                android:textAppearance="@style/Readout"
+                android:textColor="@color/text_label"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -168,18 +143,19 @@
             android:id="@+id/freq"
             android:layout_width="match_parent"
             android:layout_height="64dp" />
-    </LinearLayout>
 
-    <sk.sochan.control705.ui.views.MeterView
-        android:id="@+id/meter"
-        android:layout_width="match_parent"
-        android:layout_height="44dp" />
+        <sk.sochan.control705.ui.views.MeterView
+            android:id="@+id/meter"
+            android:layout_width="match_parent"
+            android:layout_height="36dp" />
+    </LinearLayout>
 
     <!-- Scope, with the connect card on top while disconnected -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1.3">
+        android:layout_marginTop="8dp"
+        android:layout_weight="1">
 
         <sk.sochan.control705.ui.views.SpectrumView
             android:id="@+id/spectrum"
@@ -191,24 +167,28 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:layout_margin="24dp"
+            android:layout_margin="12dp"
             android:background="@drawable/bg_card"
-            android:backgroundTint="@color/md_surface_container_high"
+            android:backgroundTint="@color/raised"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:padding="16dp">
 
+            <!-- Shrinks rather than pushing the button out of a short scope;
+                 the full error is in the top bar too -->
             <TextView
                 android:id="@+id/connect_message"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
                 android:gravity="center"
                 android:textAppearance="@style/BodyMedium" />
 
             <Button
                 android:id="@+id/btn_connect"
                 style="@style/FilledButton"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/connect" />
         </LinearLayout>
     </FrameLayout>
@@ -225,10 +205,12 @@
         <Button
             android:id="@+id/btn_step"
             style="@style/TonalButton"
-            android:layout_height="36dp"
+            android:layout_height="40dp"
+            android:fontFeatureSettings="tnum"
             android:minWidth="88dp"
             android:paddingStart="12dp"
-            android:paddingEnd="12dp" />
+            android:paddingEnd="12dp"
+            android:textColor="@color/text" />
 
         <sk.sochan.control705.ui.views.DialView
             android:id="@+id/dial"
@@ -237,26 +219,25 @@
             android:layout_weight="1" />
     </LinearLayout>
 
-    <!-- Panel tabs -->
-    <HorizontalScrollView
+    <!-- Panel tabs: fixed, all visible -->
+    <LinearLayout
+        android:id="@+id/tabs"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:scrollbars="none">
+        android:layout_height="44dp"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp" />
 
-        <LinearLayout
-            android:id="@+id/tabs"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp" />
-    </HorizontalScrollView>
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/hairline" />
 
     <ScrollView
         android:id="@+id/panel_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_weight="1.3"
         android:fadingEdgeLength="16dp"
         android:requiresFadingEdge="vertical">
 
@@ -270,27 +251,34 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="12dp">
 
         <Button
             android:id="@+id/btn_tune"
             style="@style/OutlinedButton"
-            android:layout_height="56dp"
-            android:text="@string/tune" />
+            android:layout_width="96dp"
+            android:layout_height="60dp"
+            android:layout_marginEnd="12dp"
+            android:text="@string/tune"
+            android:visibility="gone" />
 
         <Button
             android:id="@+id/btn_ptt"
             style="@style/LabelLarge"
             android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginStart="12dp"
+            android:layout_height="60dp"
             android:layout_weight="1"
             android:background="@drawable/btn_ptt"
+            android:letterSpacing="0.1"
             android:stateListAnimator="@null"
             android:text="@string/ptt"
             android:textColor="@color/ptt_text"
-            android:textSize="18sp" />
+            android:textSize="20sp" />
     </LinearLayout>
 </LinearLayout>

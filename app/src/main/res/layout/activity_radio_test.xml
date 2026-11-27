@@ -3,7 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_surface"
+    android:background="@color/bg"
     android:orientation="vertical">
 
     <include layout="@layout/top_bar" />
@@ -29,7 +29,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="@color/md_on_surface"
+            android:textColor="@color/text"
             android:textSize="20sp" />
 
         <TextView
@@ -65,7 +65,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
-            android:textColor="@color/md_on_surface_variant"
+            android:textColor="@color/text_label"
             android:textIsSelectable="true"
             android:textSize="10sp" />
     </ScrollView>

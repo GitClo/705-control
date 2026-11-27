@@ -1,7 +1,13 @@
 package sk.sochan.control705.ui.panels;
 
 import android.content.Context;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
+
+import java.util.Locale;
 
 import sk.sochan.control705.radio.Band;
 import sk.sochan.control705.radio.Region;
@@ -24,25 +30,61 @@ public final class BandPanel extends Panel {
     /** Smaller tuning steps make no sense for scanning channels; 12.5 kHz then. */
     private static final int MIN_SCAN_STEP = 5000;
     private static final int DEFAULT_SCAN_STEP = 12500;
+    private static final String START_SCAN = "Start scan";
+    private static final String STOP_SCAN = "Stop scan";
 
     private final StepHost stepHost;
 
-    private final Controls.ChipGroup bands;
-    private final Controls.ChipGroup duplex;
-    private final Controls.ChipGroup steps;
-    private final Controls.ChipGroup scan;
+    private final Button scanButton;
+    private final TextView scanStatus;
+    private final Controls.Keys bands;
+    private final Controls.Keys split;
+    private final Controls.Keys duplex;
+    private final Controls.Keys steps;
     private boolean voiceOnly;
     private Band[] bandList = Band.forRegion(Region.ONE);
 
     public BandPanel(Context context, final StepHost host) {
         super(context, host);
         stepHost = host;
+
+        // Scan first: it is the one thing here that keeps running
+        LinearLayout scanCard = Controls.card(view, "Scan");
+        scanButton = Controls.button(scanCard, "", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Rig r = host.rig();
+                if (r == null) {
+                    return;
+                }
+                if (r.snapshot().scanning) {
+                    r.stopScan();
+                } else {
+                    startScan(r);
+                }
+            }
+        });
+        Controls.showRunning(scanButton, false, START_SCAN, STOP_SCAN);
+        scanStatus = Controls.hint(scanCard, "");
+        Controls.switchRow(scanCard, "Voice only", "Skip carriers, data and noise", new Controls.OnToggle() {
+            @Override
+            public void onToggle(boolean on) {
+                voiceOnly = on;
+                Rig r = host.rig();
+                if (r != null && r.snapshot().scanning) {
+                    startScan(r); // the new rule from here on
+                }
+            }
+        });
+        Controls.hint(scanCard, "Stops where the squelch opens: set the squelch so it stays closed on "
+                + "empty channels.");
+
         String[] bandNames = new String[bandList.length];
         for (int i = 0; i < bandNames.length; i++) {
             bandNames[i] = bandList[i].name;
         }
-        Controls.title(view, "Band");
-        bands = Controls.chips(view, 4, bandNames, new Controls.OnChip() {
+        LinearLayout bandCard = Controls.card(view, "Band");
+        bands = Controls.keys(bandCard, 4, bandNames, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -52,74 +94,82 @@ public final class BandPanel extends Panel {
             }
         });
 
-        Controls.title(view, "VFO");
-        Controls.chips(view, 4, new String[]{"VFO A", "VFO B", "A = B", "A ⇄ B"}, new Controls.OnChip() {
+        LinearLayout vfoCard = Controls.card(view, "VFO");
+        LinearLayout vfoRow = Controls.row(vfoCard);
+        // Buttons, not keys: the radio doesn't tell which VFO is in use
+        Controls.button(vfoRow, "VFO A", new View.OnClickListener() {
             @Override
-            public void onChip(int i) {
+            public void onClick(View v) {
                 Rig r = host.rig();
-                if (r == null) {
-                    return;
-                }
-                switch (i) {
-                    case 0: r.selectVfo(false); break;
-                    case 1: r.selectVfo(true); break;
-                    case 2: r.equalizeVfo(); break;
-                    default: r.swapVfo(); break;
+                if (r != null) {
+                    r.selectVfo(false);
                 }
             }
         });
-        duplex = Controls.chips(view, 4, new String[]{"SPLIT", "SIMPLEX", "DUP−", "DUP+"}, new Controls.OnChip() {
+        Controls.button(vfoRow, "VFO B", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Rig r = host.rig();
+                if (r != null) {
+                    r.selectVfo(true);
+                }
+            }
+        });
+        Controls.button(vfoRow, "A = B", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Rig r = host.rig();
+                if (r != null) {
+                    r.equalizeVfo();
+                }
+            }
+        });
+        Controls.button(vfoRow, "A ⇄ B", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Rig r = host.rig();
+                if (r != null) {
+                    r.swapVfo();
+                }
+            }
+        });
+        LinearLayout duplexRow = Controls.row(vfoCard);
+        split = Controls.switches(duplexRow, 1, new String[]{"SPLIT"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
-                if (r == null) {
-                    return;
-                }
-                if (i == 0) {
+                if (r != null) {
                     r.setSplit(!r.snapshot().split);
-                } else {
-                    r.setDuplex(i - 1);
+                }
+            }
+        });
+        duplex = Controls.keys(duplexRow, 3, new String[]{"SIMPLEX", "DUP−", "DUP+"}, new Controls.OnChip() {
+            @Override
+            public void onChip(int i) {
+                Rig r = host.rig();
+                if (r != null) {
+                    r.setDuplex(i);
                 }
             }
         });
 
-        Controls.title(view, "Tuning step");
+        LinearLayout stepCard = Controls.card(view, "Tuning step");
         String[] stepNames = new String[STEPS.length];
         for (int i = 0; i < STEPS.length; i++) {
             stepNames[i] = Ui.formatStep(STEPS[i]);
         }
-        steps = Controls.chips(view, 4, stepNames, new Controls.OnChip() {
+        steps = Controls.keys(stepCard, 4, stepNames, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 host.setStep(STEPS[i]);
             }
         });
         showStep(host.step());
+    }
 
-        Controls.title(view, "Scan");
-        scan = Controls.chips(view, 2, new String[]{"SCAN", "VOICE ONLY"}, new Controls.OnChip() {
-            @Override
-            public void onChip(int i) {
-                Rig r = host.rig();
-                if (r == null) {
-                    return;
-                }
-                if (i == 1) {
-                    voiceOnly = !voiceOnly;
-                    scan.setChecked(1, voiceOnly);
-                    if (r.snapshot().scanning) {
-                        startScan(r); // the new rule from here on
-                    }
-                } else if (r.snapshot().scanning) {
-                    r.stopScan();
-                } else {
-                    startScan(r);
-                }
-            }
-        });
-        Controls.hint(view, "Scans the VFO's band in the tuning step (12.5 kHz if the step is under 5 kHz) and "
-                + "stops where the squelch opens, so set the squelch to stay closed on empty channels. Voice "
-                + "only skips channels without voice (carriers, data, noise) for the rest of the scan.");
+    /** Channel step of a scan: the tuning step, or 12.5 kHz if that is too fine for channels. */
+    private int scanStep() {
+        return stepHost.step() >= MIN_SCAN_STEP ? stepHost.step() : DEFAULT_SCAN_STEP;
     }
 
     private void startScan(Rig r) {
@@ -129,8 +179,7 @@ public final class BandPanel extends Panel {
             Toast.makeText(context, "Tune into a band to scan it", Toast.LENGTH_SHORT).show();
             return;
         }
-        int step = stepHost.step() >= MIN_SCAN_STEP ? stepHost.step() : DEFAULT_SCAN_STEP;
-        r.startScan(bandList[band].startHz, bandList[band].endHz, step, voiceOnly);
+        r.startScan(bandList[band].startHz, bandList[band].endHz, scanStep(), voiceOnly);
     }
 
     /** Band edges and defaults of the user's region; the band names stay the same. */
@@ -144,11 +193,26 @@ public final class BandPanel extends Panel {
 
     @Override
     public void update(RigState s) {
-        bands.select(Band.indexOf(bandList, s.frequency));
-        duplex.setChecked(0, s.split);
-        duplex.setChecked(1, !s.split && s.duplex == 0);
-        duplex.setChecked(2, s.duplex == 1);
-        duplex.setChecked(3, s.duplex == 2);
-        scan.setChecked(0, s.scanning);
+        int band = Band.indexOf(bandList, s.frequency);
+        bands.select(band);
+        split.setChecked(0, s.split);
+        duplex.select(s.split ? -1 : s.duplex);
+        Controls.showRunning(scanButton, s.scanning, START_SCAN, STOP_SCAN);
+        scanStatus.setText(scanStatus(s, band));
+    }
+
+    private String scanStatus(RigState s, int band) {
+        if (s.scanning) {
+            return s.scanHolding ? "Holding on " + Ui.formatFreq(s.frequency) : "Scanning…";
+        }
+        if (band < 0) {
+            return "Tune into a band to scan it.";
+        }
+        return String.format(Locale.US, "%s – %s MHz in %s steps", mhz(bandList[band].startHz),
+                mhz(bandList[band].endHz), Ui.formatStep(scanStep()));
+    }
+
+    private static String mhz(long hz) {
+        return String.format(Locale.US, "%.3f", hz / 1e6);
     }
 }

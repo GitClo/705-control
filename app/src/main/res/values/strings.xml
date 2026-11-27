@@ -10,7 +10,7 @@
     <string name="tune">TUNE</string>
     <string name="ptt">PTT</string>
     <string name="tx">TX</string>
-    <string name="rec" translatable="false">● REC</string>
+    <string name="rec" translatable="false">REC</string>
     <string name="voice">VOICE</string>
     <string name="scan">SCAN</string>
     <string name="scan_hold">HOLD</string>
@@ -26,15 +26,15 @@
     <string name="enter_frequency">Frequency</string>
     <string name="enter_frequency_hint">MHz (14.074) or kHz (7074)</string>
     <string name="step">Tuning step</string>
-    <string name="supply_external">%1$.1f V, external</string>
-    <string name="supply_battery">%1$.1f V, battery</string>
+    <string name="supply_external">%1$.1f V · external supply</string>
+    <string name="supply_battery">%1$.1f V · battery</string>
 
     <!-- Tabs -->
-    <string name="tab_mode">Mode</string>
-    <string name="tab_band">Band / VFO</string>
-    <string name="tab_rx">Receive</string>
-    <string name="tab_tx">Transmit</string>
-    <string name="tab_scope">Scope</string>
+    <string name="tab_mode">MODE</string>
+    <string name="tab_band">BAND</string>
+    <string name="tab_rx">RX</string>
+    <string name="tab_tx">TX</string>
+    <string name="tab_scope">SCOPE</string>
     <string name="tab_cw">CW</string>
 
     <!-- Events -->

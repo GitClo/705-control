@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Switch track, tinted in Controls.switchRow -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="13dp" />
+    <size android:width="48dp" android:height="26dp" />
+    <solid android:color="#FFFFFFFF" />
+</shape>

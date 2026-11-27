@@ -5,14 +5,14 @@
         <selector>
             <item android:state_activated="true">
                 <shape>
-                    <corners android:radius="100dp" />
-                    <solid android:color="@color/md_primary" />
+                    <corners android:radius="8dp" />
+                    <solid android:color="@color/amber" />
                 </shape>
             </item>
             <item>
                 <shape>
-                    <corners android:radius="100dp" />
-                    <solid android:color="@color/md_secondary_container" />
+                    <corners android:radius="8dp" />
+                    <solid android:color="@color/raised" />
                 </shape>
             </item>
         </selector>

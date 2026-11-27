@@ -3,7 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_surface"
+    android:background="@color/bg"
     android:orientation="vertical">
 
     <include layout="@layout/top_bar" />
@@ -112,7 +112,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:text="@string/keep_screen_on"
-                android:textColor="@color/md_on_surface"
+                android:textColor="@color/text"
                 android:textSize="16sp" />
 
             <Switch
@@ -120,7 +120,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:text="@string/ptt_toggle"
-                android:textColor="@color/md_on_surface"
+                android:textColor="@color/text"
                 android:textSize="16sp" />
 
             <Button

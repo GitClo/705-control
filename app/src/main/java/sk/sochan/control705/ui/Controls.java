@@ -2,20 +2,27 @@ package sk.sochan.control705.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import sk.sochan.control705.R;
 
 /**
- * Builds the M3-styled controls of the bottom panels in code: section
- * titles, chip grids and labelled sliders.
+ * Builds the controls of the tabs in code (see docs/DESIGN.md). Three kinds
+ * that must never look alike:
+ * - keys: pick one of several (mode, band, AGC); the selected one is amber;
+ * - switches: on/off functions (NB, VOX, split) with an indicator lamp;
+ * - buttons: actions (A = B, start scan, send).
  */
 public final class Controls {
 
@@ -30,25 +37,62 @@ public final class Controls {
         void onValue(int value);
     }
 
+    public interface OnToggle {
+        void onToggle(boolean on);
+    }
+
     public interface Format {
         String format(int value);
     }
 
-    /** A vertical panel to add controls to. */
+    private static final int KEY_HEIGHT = 44;
+    private static final int GAP = 6;
+
+    /** The scrolling content of a tab; cards go in here. */
     public static LinearLayout panel(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        int p = Ui.dpi(c, 16);
-        l.setPadding(p, 0, p, Ui.dpi(c, 12));
+        int p = Ui.dpi(c, 12);
+        l.setPadding(p, Ui.dpi(c, 4), p, p);
         return l;
     }
 
-    public static TextView title(ViewGroup parent, String text) {
+    /** A group of controls under a front-panel style label. */
+    public static LinearLayout card(ViewGroup parent, String label) {
+        Context c = parent.getContext();
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_card);
+        int p = Ui.dpi(c, 16);
+        card.setPadding(p, Ui.dpi(c, 12), p, p);
+        TextView t = new TextView(c);
+        t.setText(label);
+        t.setTextAppearance(R.style.SectionLabel);
+        t.setPadding(0, 0, 0, Ui.dpi(c, 6));
+        card.addView(t);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dpi(c, 8);
+        parent.addView(card, lp);
+        return card;
+    }
+
+    /** Controls side by side; keys and switches added to it share the width by their count. */
+    public static LinearLayout row(ViewGroup parent) {
+        LinearLayout row = new LinearLayout(parent.getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        parent.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    /** A small label inside a card, above a group of keys. */
+    public static TextView label(ViewGroup parent, String text) {
         Context c = parent.getContext();
         TextView t = new TextView(c);
         t.setText(text);
-        t.setTextAppearance(R.style.TitleSmall);
-        t.setPadding(0, Ui.dpi(c, 14), 0, Ui.dpi(c, 6));
+        t.setTextAppearance(R.style.SectionLabel);
+        t.setPadding(0, Ui.dpi(c, 12), 0, Ui.dpi(c, 2));
         parent.addView(t);
         return t;
     }
@@ -59,56 +103,86 @@ public final class Controls {
         TextView t = new TextView(c);
         t.setText(text);
         t.setTextSize(12);
-        t.setTextColor(c.getColor(R.color.md_outline));
+        t.setTextColor(c.getColor(R.color.text_silk));
         t.setPadding(0, Ui.dpi(c, 8), 0, 0);
         parent.addView(t);
         return t;
     }
 
-    public static TextView chip(Context c, String text) {
-        TextView t = new TextView(c);
-        t.setText(text);
-        t.setGravity(Gravity.CENTER);
-        t.setTextAppearance(R.style.LabelLarge);
-        t.setTextColor(c.getColorStateList(R.color.chip_text));
-        t.setBackgroundResource(R.drawable.chip);
-        t.setMinHeight(Ui.dpi(c, 36));
-        t.setPadding(Ui.dpi(c, 8), 0, Ui.dpi(c, 8), 0);
-        t.setSingleLine(true);
-        t.setClickable(true);
-        return t;
-    }
+    /** A row of keys or switches; activation is set by the panel from the radio's state. */
+    public static class Keys {
+        public final TextView[] keys;
 
-    /** Chips in a grid. Single choice unless the caller manages activation itself. */
-    public static class ChipGroup {
-        public final TextView[] chips;
-
-        ChipGroup(TextView[] chips) {
-            this.chips = chips;
+        Keys(TextView[] keys) {
+            this.keys = keys;
         }
 
-        /** Highlight one chip, -1 for none. */
+        /** Highlight one key, -1 for none. */
         public void select(int index) {
-            for (int i = 0; i < chips.length; i++) {
-                chips[i].setActivated(i == index);
+            for (int i = 0; i < keys.length; i++) {
+                keys[i].setActivated(i == index);
             }
         }
 
         public void setChecked(int index, boolean on) {
-            chips[index].setActivated(on);
+            keys[index].setActivated(on);
         }
     }
 
-    public static ChipGroup chips(ViewGroup parent, int columns, String[] labels, final OnChip listener) {
+    /** Keys to pick one of. */
+    public static Keys keys(ViewGroup parent, int columns, String[] labels, OnChip listener) {
+        Context c = parent.getContext();
+        TextView[] views = new TextView[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            TextView t = baseKey(c, labels[i], R.drawable.key);
+            t.setGravity(Gravity.CENTER);
+            t.setTextColor(c.getColorStateList(R.color.key_text));
+            views[i] = t;
+        }
+        grid(parent, columns, views, listener);
+        return new Keys(views);
+    }
+
+    /** On/off keys with an indicator lamp. */
+    public static Keys switches(ViewGroup parent, int columns, String[] labels, OnChip listener) {
+        Context c = parent.getContext();
+        TextView[] views = new TextView[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            TextView t = baseKey(c, labels[i], R.drawable.key_function);
+            // Lamp and label together on the left, like a lit key on a front panel
+            t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            t.setPaddingRelative(Ui.dpi(c, 14), 0, Ui.dpi(c, 4), 0);
+            t.setTextColor(c.getColorStateList(R.color.function_text));
+            Drawable lamp = c.getDrawable(R.drawable.lamp);
+            t.setCompoundDrawablesRelativeWithIntrinsicBounds(lamp, null, null, null);
+            t.setCompoundDrawablePadding(Ui.dpi(c, 8));
+            views[i] = t;
+        }
+        grid(parent, columns, views, listener);
+        return new Keys(views);
+    }
+
+    private static TextView baseKey(Context c, String text, int background) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextAppearance(R.style.LabelLarge);
+        t.setBackgroundResource(background);
+        // Single line first: it sets the height in lines and would undo the minimum
+        t.setSingleLine(true);
+        t.setMinHeight(Ui.dpi(c, KEY_HEIGHT));
+        t.setPadding(Ui.dpi(c, 4), 0, Ui.dpi(c, 4), 0);
+        t.setClickable(true);
+        return t;
+    }
+
+    private static void grid(ViewGroup parent, int columns, TextView[] views, final OnChip listener) {
         Context c = parent.getContext();
         GridLayout grid = new GridLayout(c);
         grid.setColumnCount(columns);
-        int gap = Ui.dpi(c, 4);
-        TextView[] views = new TextView[labels.length];
-        for (int i = 0; i < labels.length; i++) {
-            TextView t = chip(c, labels[i]);
+        int gap = Ui.dpi(c, GAP) / 2;
+        for (int i = 0; i < views.length; i++) {
             final int index = i;
-            t.setOnClickListener(new View.OnClickListener() {
+            views[i].setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     listener.onChip(index);
@@ -118,12 +192,103 @@ public final class Controls {
                     GridLayout.spec(i / columns), GridLayout.spec(i % columns, 1f));
             lp.width = 0;
             lp.setMargins(gap, gap, gap, gap);
-            grid.addView(t, lp);
-            views[i] = t;
+            grid.addView(views[i], lp);
         }
-        parent.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        return new ChipGroup(views);
+        boolean inRow = parent instanceof LinearLayout
+                && ((LinearLayout) parent).getOrientation() == LinearLayout.HORIZONTAL;
+        // In a row, weigh by columns so every key of the row gets the same width
+        LinearLayout.LayoutParams lp = inRow
+                ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, columns)
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (!inRow) {
+            // Line the outer keys up with the card's padding
+            lp.setMargins(-gap, 0, -gap, 0);
+        }
+        parent.addView(grid, lp);
+    }
+
+    /** An action button; in a row it takes an equal share of the width. */
+    public static Button button(ViewGroup parent, String text, View.OnClickListener listener) {
+        Context c = parent.getContext();
+        Button b = new Button(c, null, 0, R.style.TonalButton);
+        b.setText(text);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(Ui.dpi(c, 4), 0, Ui.dpi(c, 4), 0);
+        b.setTextColor(c.getColor(R.color.text));
+        b.setSingleLine(true);
+        b.setOnClickListener(listener);
+        int gap = Ui.dpi(c, GAP) / 2;
+        boolean inRow = parent instanceof LinearLayout
+                && ((LinearLayout) parent).getOrientation() == LinearLayout.HORIZONTAL;
+        LinearLayout.LayoutParams lp = inRow
+                ? new LinearLayout.LayoutParams(0, Ui.dpi(c, KEY_HEIGHT), 1f)
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dpi(c, KEY_HEIGHT));
+        lp.setMargins(inRow ? gap : 0, gap, inRow ? gap : 0, gap);
+        parent.addView(b, lp);
+        return b;
+    }
+
+    /**
+     * An action that runs until stopped (scan, recording): an amber start
+     * button while idle, a red-edged stop button while running.
+     */
+    public static void showRunning(Button b, boolean running, String start, String stop) {
+        Context c = b.getContext();
+        b.setText(running ? stop : start);
+        b.setBackgroundResource(running ? R.drawable.btn_stop : R.drawable.btn_filled);
+        b.setTextColor(c.getColor(running ? R.color.tx_red : R.color.on_amber));
+    }
+
+    /** An on/off setting that needs a sentence: title and hint on the left, a switch on the right. */
+    public static Switch switchRow(ViewGroup parent, String title, String hint, final OnToggle listener) {
+        Context c = parent.getContext();
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Ui.dpi(c, 56));
+
+        LinearLayout text = new LinearLayout(c);
+        text.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(c);
+        t.setText(title);
+        t.setTextSize(15);
+        t.setTextColor(c.getColor(R.color.text));
+        text.addView(t);
+        TextView h = new TextView(c);
+        h.setText(hint);
+        h.setTextSize(12);
+        h.setTextColor(c.getColor(R.color.text_label));
+        text.addView(h);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final Switch s = new Switch(c);
+        s.setThumbResource(R.drawable.switch_thumb);
+        s.setTrackResource(R.drawable.switch_track);
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        s.setThumbTintList(new ColorStateList(states,
+                new int[]{c.getColor(R.color.on_amber), c.getColor(R.color.text_label)}));
+        s.setTrackTintList(new ColorStateList(states,
+                new int[]{c.getColor(R.color.amber), c.getColor(R.color.text_silk)}));
+        s.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton b, boolean on) {
+                if (b.isPressed()) {
+                    listener.onToggle(on);
+                }
+            }
+        });
+        row.addView(s);
+        // The whole row is the target, not just the small switch
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                s.setChecked(!s.isChecked());
+                listener.onToggle(s.isChecked());
+            }
+        });
+        parent.addView(row);
+        return s;
     }
 
     /** Labelled slider that ignores updates from the radio while the user holds it. */
@@ -153,26 +318,35 @@ public final class Controls {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(Ui.dpi(c, 44));
+        row.setMinimumHeight(Ui.dpi(c, 48));
 
         TextView name = new TextView(c);
         name.setText(label);
-        name.setTextAppearance(R.style.BodyMedium);
-        row.addView(name, new LinearLayout.LayoutParams(Ui.dpi(c, 88), ViewGroup.LayoutParams.WRAP_CONTENT));
+        name.setTextAppearance(R.style.ControlLabel);
+        name.setSingleLine(true);
+        row.addView(name, new LinearLayout.LayoutParams(Ui.dpi(c, 92), ViewGroup.LayoutParams.WRAP_CONTENT));
 
         SeekBar bar = new SeekBar(c);
         bar.setMax(max);
-        ColorStateList primary = ColorStateList.valueOf(c.getColor(R.color.md_primary));
-        bar.setProgressTintList(primary);
-        bar.setThumbTintList(primary);
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(c.getColor(R.color.md_secondary_container)));
+        bar.setMinHeight(Ui.dpi(c, 4));
+        bar.setMaxHeight(Ui.dpi(c, 4));
+        ColorStateList amber = ColorStateList.valueOf(c.getColor(R.color.amber));
+        bar.setProgressTintList(amber);
+        bar.setThumbTintList(amber);
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(c.getColor(R.color.text_silk)));
         row.addView(bar, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView value = new TextView(c);
-        value.setTextAppearance(R.style.BodyMedium);
+        value.setTextAppearance(R.style.Readout);
+        value.setTextSize(15);
         value.setGravity(Gravity.END);
+        value.setSingleLine(true);
         value.setText("–");
-        row.addView(value, new LinearLayout.LayoutParams(Ui.dpi(c, 76), ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Grows for long values ("100% · 10.0W") instead of cutting them off
+        value.setMinWidth(Ui.dpi(c, 84));
+        value.setPaddingRelative(Ui.dpi(c, 8), 0, 0, 0);
+        row.addView(value, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final Slider s = new Slider(bar, value, format);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
