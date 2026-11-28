@@ -40,14 +40,14 @@ app/src/main/java/sk/sochan/control705/
               Poller, StateDecoder, ScopeAssembler, Scanner (software scan:
               squelch 15 01 per channel, hold, voice-only skips)
   service/    RadioService (foreground, reconnect), RadioSession (link+rig+audio),
-              WavelogReporter (Live QSO, own thread), WifiNetwork, KeepAwake,
-              StatusNotification
+              WavelogLink (Live QSO + QSO logging, own thread), WifiNetwork,
+              KeepAwake, StatusNotification
   audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)
   ui/         MainActivity, ConnectionStatus, Tuning, Controls (cards, keys,
               switches with lamps, buttons, sliders; see docs/DESIGN.md), Ui,
               Settings-, Onboarding-, DiagnosticsActivity, BatteryExemption
   ui/panels/  Panel + ModePanel, BandPanel, ReceivePanel, TransmitPanel,
-              ScopePanel, CwPanel (the tabs)
+              ScopePanel, CwPanel, LogPanel (the tabs)
   ui/views/   FrequencyView, MeterView, SpectrumView, DialView
   radiotest/  RadioTestActivity + RadioTestSession (guided test, own raw link,
               saves log to Downloads, share intent)
@@ -55,8 +55,9 @@ app/src/main/java/sk/sochan/control705/
   dsp/        Resampler (FIR low-pass + interpolation)
   vad/        SileroVad (ONNX model in assets), VoiceFeatures (voicing, level
               variation), VoiceDetector (hysteresis, silence gate)
-  logbook/    Wavelog: WavelogClient (HTTP /api/version, /api/radio), LiveStatus
-              (what/when to report: settled VFO, changes only, retry), Json
+  logbook/    Wavelog: WavelogClient (HTTP version, station_info, radio, qso),
+              LiveStatus (what/when to report: settled VFO, changes only,
+              retry), Qso (one contact → ADIF record), Json (small parser)
   log/        DiagLog (ring buffer 600 lines + sink + tap)
 app/src/test/java/…  JUnit 4 tests (see Tests)
 docs/PROTOCOL.md      protocol + CI-V + MEASURED IC-705 behaviour — read it first
@@ -175,11 +176,21 @@ Android imports) and must stay that way, so they run in JVM tests.
   rejects decimals). Sent only after the VFO stayed put 1 s and only on
   change (Wavelog asks not to poll); failures retried after 30 s, logged
   once (tag `705/wavelog`). Modes hamlib style: USB/LSB/PKTUSB/CW/RTTY/FM/DSTAR.
-- Settings: URL, read+write API key, radio name, "Test Wavelog" (/api/version).
+- QSO logging (LOG tab): callsign, reports (empty = 59/599 by mode), name,
+  comment typed; frequency, mode, power from the radio; time = when the
+  callsign was first typed. POST /api/qso {key, station_profile_id,
+  type:"adif", string}. Measured on 3.2.5: 201 created; duplicate → 400
+  "abort" with messages[] "... Duplicate for <call><br>"; foreign station
+  → 401 with reason; /api/qso/true is a dry run. ADIF lengths count
+  characters (Wavelog parses with mb_substr).
+- Settings: URL, read+write API key, radio name, station location (loaded
+  by "Test Wavelog": /api/version + /api/station_info/{key}).
 - HTTP goes over Android's default network (not bound to the radio's Wi-Fi);
   cleartext allowed for self-hosted Wavelog on the LAN.
 - Tests: `logbook/WavelogClientTest` against `FakeWavelog` (answers like
-  Api.php: 401 bad key, 403 read-only key). Real check: a throwaway Wavelog
+  Api.php: 401 bad key, 403 read-only key, dupes), `QsoTest` (ADIF).
+  HttpURLConnection is not in streaming mode: on the JDK a 401 then loses
+  its body (Wavelog's reason). Real check: a throwaway Wavelog
   in docker (wavelog + mariadb), table `cat` shows what arrived.
 
 ## Debugging

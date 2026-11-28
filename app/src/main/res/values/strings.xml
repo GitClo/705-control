@@ -36,6 +36,7 @@
     <string name="tab_tx">TX</string>
     <string name="tab_scope">SCOPE</string>
     <string name="tab_cw">CW</string>
+    <string name="tab_log">LOG</string>
 
     <!-- Events -->
     <string name="event_tuner_missing">No antenna tuner (AH-705) is connected.</string>
@@ -180,9 +181,11 @@
     <string name="wavelog_key">API key (read and write)</string>
     <string name="wavelog_radio">Radio name in Wavelog</string>
     <string name="wavelog_radio_default" translatable="false">IC-705</string>
+    <string name="wavelog_station">Station location for logged QSOs</string>
+    <string name="wavelog_no_station">Test Wavelog to load your station locations</string>
     <string name="wavelog_test">Test Wavelog</string>
     <string name="wavelog_testing">Asking Wavelog…</string>
-    <string name="wavelog_ok">Wavelog %1$s answers, the key works.</string>
+    <string name="wavelog_ok">Wavelog %1$s answers, the key works. Station locations: %2$d.</string>
     <string name="wavelog_failed">Test failed: %1$s</string>
-    <string name="wavelog_help">Sends the frequency, mode and power when they change, like WaveLogGate. Create the key in Wavelog under Account › API keys with read and write rights.</string>
+    <string name="wavelog_help">Live QSO sends the frequency, mode and power when they change, like WaveLogGate. QSOs are logged from the LOG tab. Create the key in Wavelog under Account › API keys with read and write rights.</string>
 </resources>

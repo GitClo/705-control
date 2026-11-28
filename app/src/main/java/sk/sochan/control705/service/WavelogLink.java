@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit;
 import sk.sochan.control705.app.AppSettings;
 import sk.sochan.control705.log.DiagLog;
 import sk.sochan.control705.logbook.LiveStatus;
+import sk.sochan.control705.logbook.Qso;
 import sk.sochan.control705.logbook.WavelogClient;
 import sk.sochan.control705.radio.Level;
 import sk.sochan.control705.radio.MeterScale;
@@ -16,14 +17,20 @@ import sk.sochan.control705.rig.Rig;
 import sk.sochan.control705.rig.RigState;
 
 /**
- * Tells Wavelog where the radio is tuned (Live QSO), like WaveLogGate does
- * from a PC. Looks at the radio twice a second on its own thread, so a slow
- * or unreachable server never holds up the radio.
+ * The app's side of Wavelog: tells it where the radio is tuned (Live QSO,
+ * like WaveLogGate does from a PC) and logs QSOs. Everything runs on one
+ * thread of its own, so a slow or unreachable server never holds up the
+ * radio or the screen.
  */
-final class WavelogReporter {
+final class WavelogLink {
 
     private static final String TAG = "wavelog";
     private static final int CHECK_MS = 500;
+
+    /** The result of logging a QSO, on the worker thread; error is null when Wavelog took it. */
+    interface Logged {
+        void onLogged(Qso qso, String error);
+    }
 
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
     private final LiveStatus status = new LiveStatus();
@@ -81,7 +88,8 @@ final class WavelogReporter {
         if (s.poweredOn != RigState.YES) {
             return;
         }
-        LiveStatus.Report r = status.update(s.frequency, s.mode, s.dataMode, watts(s), System.currentTimeMillis());
+        int watts = MeterScale.logWatts(s.level(Level.RF_POWER), s.vd);
+        LiveStatus.Report r = status.update(s.frequency, s.mode, s.dataMode, watts, System.currentTimeMillis());
         if (r == null) {
             return;
         }
@@ -101,12 +109,23 @@ final class WavelogReporter {
         }
     }
 
-    /** The power setting in whole watts, -1 before the radio told us. */
-    private static int watts(RigState s) {
-        int setting = s.level(Level.RF_POWER);
-        if (setting < 0 || s.vd <= 0) {
-            return -1;
-        }
-        return (int) Math.round(MeterScale.rfPowerWatts(setting, MeterScale.maxWatts(s.vd)));
+    /** Logs a QSO into the station location chosen in the settings. */
+    void log(final Qso qso, AppSettings settings, final Logged result) {
+        final WavelogClient client = new WavelogClient(settings.wavelogUrl(), settings.wavelogKey());
+        final int station = settings.wavelogStationId();
+        worker.execute(new Runnable() {
+            @Override
+            public void run() {
+                String error = null;
+                try {
+                    client.logQso(station, qso);
+                    DiagLog.i(TAG, "logged " + qso.call);
+                } catch (IOException e) {
+                    error = e.getMessage();
+                    DiagLog.i(TAG, "not logged " + qso.call + ": " + error);
+                }
+                result.onLogged(qso, error);
+            }
+        });
     }
 }

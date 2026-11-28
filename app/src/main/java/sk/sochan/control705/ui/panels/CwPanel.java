@@ -42,11 +42,9 @@ public final class CwPanel extends Panel {
         });
 
         LinearLayout send = Controls.card(view, "Send text");
-        final EditText text = new EditText(context, null, 0, R.style.Field);
-        text.setHint("CQ CQ DE …");
+        final EditText text = Controls.field(send, "CQ CQ DE …",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
         text.setTypeface(Typeface.MONOSPACE);
-        text.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        send.addView(text);
         LinearLayout buttons = Controls.row(send);
         Button sendButton = Controls.button(buttons, "Send", new View.OnClickListener() {
             @Override

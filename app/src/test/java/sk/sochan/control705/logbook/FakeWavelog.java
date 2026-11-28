@@ -8,6 +8,9 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * A tiny HTTP server answering like Wavelog's Api.php (unit tests run
@@ -20,7 +23,9 @@ final class FakeWavelog {
     static final String READ_ONLY_KEY = "wl-read-key";
 
     private final ServerSocket socket;
+    private final Set<String> logged = new HashSet<>();
     volatile String lastRadioBody;
+    volatile String lastQsoBody;
 
     FakeWavelog() throws IOException {
         socket = new ServerSocket(0, 10, InetAddress.getLoopbackAddress());
@@ -70,9 +75,16 @@ final class FakeWavelog {
         }
     }
 
-    /** Status line and body, as the real API answers. */
+    /** Status line and body, as the real API answered (Wavelog 3.2.5, measured with curl). */
     private String[] answer(String path, String body) {
-        String key = Json.field(body, "key");
+        if (path.startsWith("/index.php/api/station_info/")) {
+            return path.endsWith("/" + KEY)
+                    ? new String[]{"200 OK", "[{\"station_id\":\"1\",\"station_profile_name\":\"Home\","
+                    + "\"station_callsign\":\"OM0TEST\",\"station_active\":\"1\"}]"}
+                    : new String[]{"401 Unauthorized", "{\"status\":\"failed\",\"reason\":\"missing or invalid api key\"}"};
+        }
+        Map<String, Object> request = Json.parseObject(body);
+        String key = Json.string(request, "key");
         boolean known = KEY.equals(key) || READ_ONLY_KEY.equals(key);
         if (path.equals("/index.php/api/version")) {
             return known ? new String[]{"200 OK", "{\"status\":\"ok\",\"version\":\"2.1\"}"}
@@ -85,6 +97,22 @@ final class FakeWavelog {
             }
             lastRadioBody = body;
             return new String[]{"200 OK", "{\"status\":\"success\"}"};
+        }
+        if (path.equals("/index.php/api/qso")) {
+            if (!"1".equals(Json.string(request, "station_profile_id"))) {
+                return new String[]{"401 Unauthorized",
+                        "{\"status\":\"failed\",\"reason\":\"station id does not belong to the API key owner.\"}"};
+            }
+            lastQsoBody = body;
+            String adif = Json.string(request, "string");
+            String call = adif.substring(adif.indexOf('>') + 1, adif.indexOf(' '));
+            if (!logged.add(call)) {
+                return new String[]{"400 Bad Request", "{\"status\":\"abort\",\"type\":\"adif\",\"string\":\"\","
+                        + "\"adif_count\":1,\"adif_errors\":1,\"messages\":[\"\",\"Date\\/Time: 2026-11-29 14:30:00 "
+                        + "Callsign: " + call + " Band: 70cm Duplicate for OM0TEST<br>\"]}"};
+            }
+            return new String[]{"201 Created", "{\"status\":\"created\",\"type\":\"adif\",\"string\":\"\","
+                    + "\"adif_count\":1,\"adif_errors\":0,\"messages\":[\"\"]}"};
         }
         return new String[]{"404 Not Found", "{}"};
     }

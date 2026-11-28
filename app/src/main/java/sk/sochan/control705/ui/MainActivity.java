@@ -38,12 +38,14 @@ import java.util.Locale;
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
 import sk.sochan.control705.app.CrashReports;
+import sk.sochan.control705.logbook.Qso;
 import sk.sochan.control705.radio.Mode;
 import sk.sochan.control705.rig.Rig;
 import sk.sochan.control705.rig.RigState;
 import sk.sochan.control705.service.RadioService;
 import sk.sochan.control705.ui.panels.BandPanel;
 import sk.sochan.control705.ui.panels.CwPanel;
+import sk.sochan.control705.ui.panels.LogPanel;
 import sk.sochan.control705.ui.panels.ModePanel;
 import sk.sochan.control705.ui.panels.Panel;
 import sk.sochan.control705.ui.panels.ReceivePanel;
@@ -57,7 +59,7 @@ import sk.sochan.control705.vad.VoiceDetector;
 
 /** Main screen: VFO, meter, scope, tuning dial, the control tabs and PTT. */
 public class MainActivity extends Activity implements RadioService.Client, BandPanel.StepHost,
-        ReceivePanel.PhoneAudioHost, ScopePanel.ScopeHost {
+        ReceivePanel.PhoneAudioHost, ScopePanel.ScopeHost, LogPanel.LogHost {
 
     private static final int REQ_PERMISSIONS = 1;
     private static final int REQ_ONBOARDING = 2;
@@ -86,6 +88,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     private final List<Panel> panels = new ArrayList<>();
     private BandPanel bandPanel;
     private ReceivePanel receivePanel;
+    private LogPanel logPanel;
 
     private int step;
     private boolean pttLatched;
@@ -182,6 +185,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         bandPanel.setRegion(settings.region());
+        logPanel.setReady(settings.canLogQso());
         if (service != null) {
             service.setClient(this); // sends the link state again, settings may have changed
             service.applyWavelogSettings();
@@ -254,6 +258,20 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         } catch (IOException e) {
             Toast.makeText(this, getString(R.string.recording_failed, e.getMessage()), Toast.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    public void logQso(Qso qso) {
+        if (service == null) {
+            logPanel.showLogged(qso, "the app's service isn't running");
+            return;
+        }
+        service.logQso(qso, new RadioService.QsoLogged() {
+            @Override
+            public void onLogged(Qso q, String error) {
+                logPanel.showLogged(q, error);
+            }
+        });
     }
 
     @Override
@@ -536,8 +554,10 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         panels.add(new TransmitPanel(this, this));
         panels.add(new ScopePanel(this, this));
         panels.add(new CwPanel(this, this));
+        logPanel = new LogPanel(this, this);
+        panels.add(logPanel);
         int[] names = {R.string.tab_mode, R.string.tab_band, R.string.tab_rx, R.string.tab_tx, R.string.tab_scope,
-                R.string.tab_cw};
+                R.string.tab_cw, R.string.tab_log};
 
         LinearLayout tabRow = findViewById(R.id.tabs);
         for (int i = 0; i < names.length; i++) {

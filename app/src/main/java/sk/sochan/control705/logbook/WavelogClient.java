@@ -6,16 +6,38 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Wavelog's HTTP API (docs.wavelog.org/developer/api). The key goes in the
- * JSON body; /api/radio needs a key with write rights. Blocking calls: use
- * them off the main thread. Plain Java.
+ * JSON body (in the path for station_info); radio and qso need a key with
+ * write rights. Blocking calls: use them off the main thread. Plain Java.
  */
 public final class WavelogClient {
 
     private static final int TIMEOUT_MS = 8000;
+
+    /** A station location ("station profile") of the key's owner. */
+    public static final class Station {
+        public final int id;
+        public final String name;
+        public final String callsign;
+
+        Station(int id, String name, String callsign) {
+            this.id = id;
+            this.name = name;
+            this.callsign = callsign;
+        }
+
+        @Override
+        public String toString() {
+            return name + " (" + callsign + ")";
+        }
+    }
 
     private final String apiUrl;
     private final String key;
@@ -42,12 +64,28 @@ public final class WavelogClient {
 
     /** Checks the address and the key; returns Wavelog's version. */
     public String version() throws IOException {
-        String answer = post("version", Json.object("key", key));
-        String version = Json.field(answer, "version");
+        Map<String, Object> answer = Json.parseObject(request("version", Json.object("key", key)));
+        String version = Json.string(answer, "version");
         if (version == null) {
-            throw new IOException("Not a Wavelog answer: " + shorten(answer));
+            throw new IOException("not a Wavelog answer");
         }
         return version;
+    }
+
+    /** The key owner's station locations, to log QSOs into one of them. */
+    public List<Station> stations() throws IOException {
+        List<Station> stations = new ArrayList<>();
+        for (Object o : Json.parseArray(request("station_info/" + URLEncoder.encode(key, "UTF-8"), null))) {
+            if (o instanceof Map) {
+                Map<?, ?> m = (Map<?, ?>) o;
+                String id = Json.string(m, "station_id");
+                if (id != null) {
+                    stations.add(new Station(Integer.parseInt(id), Json.string(m, "station_profile_name"),
+                            Json.string(m, "station_callsign")));
+                }
+            }
+        }
+        return stations;
     }
 
     /**
@@ -58,29 +96,39 @@ public final class WavelogClient {
         String body = watts >= 0
                 ? Json.object("key", key, "radio", radio, "frequency", hz, "mode", mode, "power", watts)
                 : Json.object("key", key, "radio", radio, "frequency", hz, "mode", mode);
-        post("radio", body);
+        request("radio", body);
     }
 
-    /** POSTs JSON; a non-2xx answer becomes an IOException with Wavelog's reason. */
-    private String post(String endpoint, String body) throws IOException {
+    /**
+     * Logs one QSO. Wavelog checks for duplicates itself and refuses them
+     * (an IOException saying "Duplicate for ...").
+     */
+    public void logQso(int stationId, Qso qso) throws IOException {
+        request("qso", Json.object("key", key, "station_profile_id", stationId, "type", "adif",
+                "string", qso.adif()));
+    }
+
+    /** POSTs the JSON body (GET if null); a non-2xx answer becomes an IOException with Wavelog's reason. */
+    private String request(String endpoint, String body) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(apiUrl + endpoint).openConnection();
         try {
             c.setConnectTimeout(TIMEOUT_MS);
             c.setReadTimeout(TIMEOUT_MS);
-            c.setDoOutput(true);
-            c.setRequestMethod("POST");
-            c.setRequestProperty("Content-Type", "application/json");
             c.setRequestProperty("Accept", "application/json");
-            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-            c.setFixedLengthStreamingMode(bytes.length);
-            try (OutputStream out = c.getOutputStream()) {
-                out.write(bytes);
+            if (body != null) {
+                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                c.setDoOutput(true);
+                c.setRequestMethod("POST");
+                // Not streamed: in streaming mode a 401 loses its body, and with it Wavelog's reason
+                c.setRequestProperty("Content-Type", "application/json");
+                try (OutputStream out = c.getOutputStream()) {
+                    out.write(bytes);
+                }
             }
             int code = c.getResponseCode();
             String answer = read(code < 400 ? c.getInputStream() : c.getErrorStream());
             if (code / 100 != 2) {
-                String reason = Json.field(answer, "reason");
-                throw new IOException("HTTP " + code + ": " + (reason != null ? reason : meaning(code)));
+                throw new IOException("HTTP " + code + ": " + reason(Json.parseObject(answer), code));
             }
             return answer;
         } finally {
@@ -88,8 +136,25 @@ public final class WavelogClient {
         }
     }
 
-    /** For answers without Wavelog's reason (some HTTP stacks drop the body of a 401). */
-    private static String meaning(int code) {
+    /**
+     * Why Wavelog refused: its "reason", or for a refused QSO import the
+     * last message ("Date/Time: ... Duplicate for ...<br>").
+     */
+    private static String reason(Map<String, Object> answer, int code) {
+        String reason = Json.string(answer, "reason");
+        if (reason != null) {
+            return reason;
+        }
+        Object messages = answer.get("messages");
+        if (messages instanceof List) {
+            for (int i = ((List<?>) messages).size() - 1; i >= 0; i--) {
+                String m = String.valueOf(((List<?>) messages).get(i)).replaceAll("<[^>]*>", "").trim();
+                if (!m.isEmpty()) {
+                    return m;
+                }
+            }
+        }
+        // No reason in the answer (not Wavelog, or a proxy in between)
         switch (code) {
             case 401: return "missing or invalid api key";
             case 403: return "the key has no write rights";
@@ -110,9 +175,5 @@ public final class WavelogClient {
             }
             return out.toString("UTF-8");
         }
-    }
-
-    private static String shorten(String s) {
-        return s.length() > 80 ? s.substring(0, 80) + "…" : s;
     }
 }

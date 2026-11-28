@@ -23,6 +23,7 @@ import sk.sochan.control705.app.AppSettings;
 import sk.sochan.control705.audio.RxRecorder;
 import sk.sochan.control705.lan.ConnectionSettings;
 import sk.sochan.control705.log.DiagLog;
+import sk.sochan.control705.logbook.Qso;
 import sk.sochan.control705.radio.Mode;
 import sk.sochan.control705.rig.Rig;
 import sk.sochan.control705.rig.RigState;
@@ -91,7 +92,7 @@ public class RadioService extends Service {
     private boolean muted;
     private RxRecorder recorder;
     private VoiceMonitor voice;
-    private final WavelogReporter wavelog = new WavelogReporter();
+    private final WavelogLink wavelog = new WavelogLink();
     private byte[] voiceModel;
     private float volume = 1f;
     private boolean rigChangePosted;
@@ -230,6 +231,26 @@ public class RadioService extends Service {
         if (session != null) {
             session.setVolume(v);
         }
+    }
+
+    /** The result of logging a QSO; error is null when Wavelog took it. */
+    public interface QsoLogged {
+        void onLogged(Qso qso, String error);
+    }
+
+    /** Logs the QSO to Wavelog; the result comes on the main thread. */
+    public void logQso(Qso qso, final QsoLogged result) {
+        wavelog.log(qso, new AppSettings(this), new WavelogLink.Logged() {
+            @Override
+            public void onLogged(final Qso q, final String error) {
+                onMain(new Runnable() {
+                    @Override
+                    public void run() {
+                        result.onLogged(q, error);
+                    }
+                });
+            }
+        });
     }
 
     /** Picks up changed Wavelog settings while connected. */

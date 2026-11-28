@@ -144,6 +144,15 @@
                 android:hint="@string/wavelog_radio_default"
                 android:inputType="text" />
 
+            <TextView
+                style="@style/FieldLabel"
+                android:text="@string/wavelog_station" />
+
+            <Spinner
+                android:id="@+id/wavelog_station"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
+
             <Button
                 android:id="@+id/wavelog_test"
                 style="@style/OutlinedButton"

@@ -25,6 +25,8 @@ public final class AppSettings {
     private static final String WAVELOG_URL = "wavelogUrl";
     private static final String WAVELOG_KEY = "wavelogKey";
     private static final String WAVELOG_RADIO = "wavelogRadio";
+    private static final String WAVELOG_STATION_ID = "wavelogStationId";
+    private static final String WAVELOG_STATION_NAME = "wavelogStationName";
 
     public static final String DEFAULT_PORT = "50001";
     /** How the radio shows up in Wavelog's Live QSO. */
@@ -103,12 +105,29 @@ public final class AppSettings {
         return name.isEmpty() ? DEFAULT_WAVELOG_RADIO : name;
     }
 
-    public void saveWavelog(boolean enabled, String url, String key, String radioName) {
+    /** Station location QSOs are logged into, 0 if none chosen yet. */
+    public int wavelogStationId() {
+        return prefs.getInt(WAVELOG_STATION_ID, 0);
+    }
+
+    public String wavelogStationName() {
+        return prefs.getString(WAVELOG_STATION_NAME, "");
+    }
+
+    /** Everything QSO logging needs is set. */
+    public boolean canLogQso() {
+        return !wavelogUrl().isEmpty() && !wavelogKey().isEmpty() && wavelogStationId() > 0;
+    }
+
+    public void saveWavelog(boolean enabled, String url, String key, String radioName, int stationId,
+                            String stationName) {
         prefs.edit()
                 .putBoolean(WAVELOG_ENABLED, enabled)
                 .putString(WAVELOG_URL, url.trim())
                 .putString(WAVELOG_KEY, key.trim())
                 .putString(WAVELOG_RADIO, radioName.trim())
+                .putInt(WAVELOG_STATION_ID, stationId)
+                .putString(WAVELOG_STATION_NAME, stationName)
                 .apply();
     }
 

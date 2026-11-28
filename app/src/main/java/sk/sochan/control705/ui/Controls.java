@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -79,10 +80,15 @@ public final class Controls {
 
     /** Controls side by side; keys and switches added to it share the width by their count. */
     public static LinearLayout row(ViewGroup parent) {
-        LinearLayout row = new LinearLayout(parent.getContext());
+        Context c = parent.getContext();
+        LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        parent.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        // The controls keep half a gap on each side; line the outer ones up with the card's padding
+        int gap = Ui.dpi(c, GAP) / 2;
+        lp.setMargins(-gap, 0, -gap, 0);
+        parent.addView(row, lp);
         return row;
     }
 
@@ -194,8 +200,7 @@ public final class Controls {
             lp.setMargins(gap, gap, gap, gap);
             grid.addView(views[i], lp);
         }
-        boolean inRow = parent instanceof LinearLayout
-                && ((LinearLayout) parent).getOrientation() == LinearLayout.HORIZONTAL;
+        boolean inRow = isRow(parent);
         // In a row, weigh by columns so every key of the row gets the same width
         LinearLayout.LayoutParams lp = inRow
                 ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, columns)
@@ -206,6 +211,23 @@ public final class Controls {
             lp.setMargins(-gap, 0, -gap, 0);
         }
         parent.addView(grid, lp);
+    }
+
+    /** A text field with its hint inside; in a row it takes an equal share of the width. */
+    public static EditText field(ViewGroup parent, String hint, int inputType) {
+        Context c = parent.getContext();
+        EditText t = new EditText(c, null, 0, R.style.Field);
+        t.setHint(hint);
+        t.setInputType(inputType);
+        t.setSingleLine(true);
+        int gap = Ui.dpi(c, GAP) / 2;
+        boolean inRow = isRow(parent);
+        LinearLayout.LayoutParams lp = inRow
+                ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(inRow ? gap : 0, gap, inRow ? gap : 0, gap);
+        parent.addView(t, lp);
+        return t;
     }
 
     /** An action button; in a row it takes an equal share of the width. */
@@ -219,8 +241,7 @@ public final class Controls {
         b.setSingleLine(true);
         b.setOnClickListener(listener);
         int gap = Ui.dpi(c, GAP) / 2;
-        boolean inRow = parent instanceof LinearLayout
-                && ((LinearLayout) parent).getOrientation() == LinearLayout.HORIZONTAL;
+        boolean inRow = isRow(parent);
         LinearLayout.LayoutParams lp = inRow
                 ? new LinearLayout.LayoutParams(0, Ui.dpi(c, KEY_HEIGHT), 1f)
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dpi(c, KEY_HEIGHT));
@@ -378,6 +399,11 @@ public final class Controls {
         });
         parent.addView(row);
         return s;
+    }
+
+    /** Added to a row (Controls.row), controls share its width. */
+    private static boolean isRow(ViewGroup parent) {
+        return parent instanceof LinearLayout && ((LinearLayout) parent).getOrientation() == LinearLayout.HORIZONTAL;
     }
 
     /** 0..255 as percent */

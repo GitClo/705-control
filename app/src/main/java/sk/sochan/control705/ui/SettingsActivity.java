@@ -11,6 +11,9 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
 import sk.sochan.control705.logbook.WavelogClient;
@@ -35,6 +38,10 @@ public class SettingsActivity extends Activity {
     private EditText wavelogKey;
     private EditText wavelogRadio;
     private TextView wavelogResult;
+    private Spinner wavelogStation;
+    /** What the station spinner shows: ids and labels, 0 = none chosen. */
+    private final List<Integer> stationIds = new ArrayList<>();
+    private final List<String> stationNames = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,6 +65,7 @@ public class SettingsActivity extends Activity {
         wavelogKey = findViewById(R.id.wavelog_key);
         wavelogRadio = findViewById(R.id.wavelog_radio);
         wavelogResult = findViewById(R.id.wavelog_result);
+        wavelogStation = findViewById(R.id.wavelog_station);
 
         radioHost.setText(settings.radioHost());
         radioPort.setText(settings.radioPort());
@@ -71,6 +79,14 @@ public class SettingsActivity extends Activity {
         wavelogUrl.setText(settings.wavelogUrl());
         wavelogKey.setText(settings.wavelogKey());
         wavelogRadio.setText(settings.wavelogRadioName());
+        if (settings.wavelogStationId() > 0) {
+            stationIds.add(settings.wavelogStationId());
+            stationNames.add(settings.wavelogStationName());
+        } else {
+            stationIds.add(0);
+            stationNames.add(getString(R.string.wavelog_no_station));
+        }
+        showStations(settings.wavelogStationId());
         @SuppressWarnings("unchecked")
         ArrayAdapter<CharSequence> rates = (ArrayAdapter<CharSequence>) sampleRate.getAdapter();
         sampleRate.setSelection(Math.max(rates.getPosition(settings.sampleRate()), 0));
@@ -110,7 +126,14 @@ public class SettingsActivity extends Activity {
         });
     }
 
-    /** Tries the address and key as typed, before saving. */
+    private void showStations(int selectedId) {
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, stationNames);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        wavelogStation.setAdapter(adapter);
+        wavelogStation.setSelection(Math.max(0, stationIds.indexOf(selectedId)));
+    }
+
+    /** Tries the address and key as typed, before saving, and loads the station locations. */
     private void testWavelog() {
         final WavelogClient client = new WavelogClient(wavelogUrl.getText().toString(),
                 wavelogKey.getText().toString());
@@ -118,17 +141,31 @@ public class SettingsActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                String result;
+                String text;
+                List<WavelogClient.Station> stations = null;
                 try {
-                    result = getString(R.string.wavelog_ok, client.version());
+                    String version = client.version();
+                    stations = client.stations();
+                    text = getString(R.string.wavelog_ok, version, stations.size());
                 } catch (Exception e) {
-                    result = getString(R.string.wavelog_failed, e.getMessage());
+                    text = getString(R.string.wavelog_failed, e.getMessage());
                 }
-                final String text = result;
+                final String result = text;
+                final List<WavelogClient.Station> found = stations;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        wavelogResult.setText(text);
+                        wavelogResult.setText(result);
+                        if (found != null && !found.isEmpty()) {
+                            int selected = stationIds.get(wavelogStation.getSelectedItemPosition());
+                            stationIds.clear();
+                            stationNames.clear();
+                            for (WavelogClient.Station st : found) {
+                                stationIds.add(st.id);
+                                stationNames.add(st.toString());
+                            }
+                            showStations(selected);
+                        }
                     }
                 });
             }
@@ -141,8 +178,10 @@ public class SettingsActivity extends Activity {
                 sampleRate.getSelectedItem().toString(), txLatency.getText().toString(),
                 keepScreenOn.isChecked(), pttToggle.isChecked());
         settings.setRegion(Region.values()[region.getSelectedItemPosition()]);
+        int station = wavelogStation.getSelectedItemPosition();
         settings.saveWavelog(wavelogEnabled.isChecked(), wavelogUrl.getText().toString(),
-                wavelogKey.getText().toString(), wavelogRadio.getText().toString());
+                wavelogKey.getText().toString(), wavelogRadio.getText().toString(), stationIds.get(station),
+                stationIds.get(station) > 0 ? stationNames.get(station) : "");
         Toast.makeText(this, R.string.saved, Toast.LENGTH_LONG).show();
         finish();
     }
