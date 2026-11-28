@@ -71,15 +71,7 @@ public final class LogPanel extends Panel {
                 | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         call.setTypeface(Typeface.MONOSPACE);
         call.setTextSize(20);
-        call.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
+        call.addTextChangedListener(new AfterEdit() {
             @Override
             public void afterTextChanged(Editable s) {
                 if (s.length() == 0) {
@@ -95,6 +87,14 @@ public final class LogPanel extends Panel {
         InputFilter[] rstLength = {new InputFilter.LengthFilter(3)};
         rstSent.setFilters(rstLength);
         rstReceived.setFilters(rstLength);
+        AfterEdit reportEdited = new AfterEdit() {
+            @Override
+            public void afterTextChanged(Editable s) {
+                checkReports();
+            }
+        };
+        rstSent.addTextChangedListener(reportEdited);
+        rstReceived.addTextChangedListener(reportEdited);
         name = Controls.field(card, "Name (optional)", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         comment = Controls.field(card, "Comment (optional)", InputType.TYPE_CLASS_TEXT
@@ -149,7 +149,7 @@ public final class LogPanel extends Panel {
         RigState s = r.snapshot();
         String sent = rstSent.getText().toString();
         String received = rstReceived.getText().toString();
-        if (!Qso.validReport(sent, s.mode) || !Qso.validReport(received, s.mode)) {
+        if (!checkReports()) {
             result.setText(Qso.reportHasTone(s.mode)
                     ? "A report is RST: readability 1-5, strength 1-9, tone 1-9, e.g. 579."
                     : "A report is RS: readability 1-5, strength 1-9, e.g. 57.");
@@ -191,6 +191,16 @@ public final class LogPanel extends Panel {
         String usual = Qso.usualReport(mode);
         rstSent.setHint("Sent " + usual);
         rstReceived.setHint("Received " + usual);
+        checkReports();
+    }
+
+    /** A wrong report turns its field red while typing (activated = wrong, see bg_field). */
+    private boolean checkReports() {
+        boolean sentOk = Qso.validReport(rstSent.getText().toString(), mode);
+        boolean receivedOk = Qso.validReport(rstReceived.getText().toString(), mode);
+        rstSent.setActivated(!sentOk);
+        rstReceived.setActivated(!receivedOk);
+        return sentOk && receivedOk;
     }
 
     private static String utcTime(long millis) {
@@ -207,6 +217,17 @@ public final class LogPanel extends Panel {
         if (s.mode != mode) {
             mode = s.mode;
             showReports();
+        }
+    }
+
+    /** A TextWatcher for when only the result of an edit matters. */
+    private abstract static class AfterEdit implements TextWatcher {
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
         }
     }
 }

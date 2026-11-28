@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Text field; amber edge while typing -->
+<!-- Text field; amber edge while typing, red while what is typed is wrong (activated) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <shape>
+            <corners android:radius="8dp" />
+            <solid android:color="@color/raised" />
+            <stroke android:width="2dp" android:color="@color/tx_red" />
+            <padding android:left="16dp" android:top="12dp" android:right="16dp" android:bottom="12dp" />
+        </shape>
+    </item>
     <item android:state_focused="true">
         <shape>
             <corners android:radius="8dp" />
