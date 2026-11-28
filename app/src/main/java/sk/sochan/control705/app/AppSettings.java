@@ -20,6 +20,7 @@ public final class AppSettings {
     private static final String PTT_TOGGLE = "pttToggle";
     private static final String TUNING_STEP = "tuningStep";
     private static final String REGION = "iaruRegion";
+    private static final String FREQUENCY_IN_KHZ = "frequencyInKhz";
     private static final String ONBOARDED = "onboarded";
     private static final String WAVELOG_ENABLED = "wavelogEnabled";
     private static final String WAVELOG_URL = "wavelogUrl";
@@ -78,6 +79,15 @@ public final class AppSettings {
 
     public void setTuningStep(int hz) {
         prefs.edit().putInt(TUNING_STEP, hz).apply();
+    }
+
+    /** The unit last used on the frequency keypad. */
+    public boolean frequencyInKhz() {
+        return prefs.getBoolean(FREQUENCY_IN_KHZ, false);
+    }
+
+    public void setFrequencyInKhz(boolean khz) {
+        prefs.edit().putBoolean(FREQUENCY_IN_KHZ, khz).apply();
     }
 
     public Region region() {

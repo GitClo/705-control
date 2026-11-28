@@ -23,8 +23,6 @@
     <string name="radio_is_off">The radio is switched off (standby).</string>
     <string name="power_on">Switch on</string>
     <string name="switching_on">Switching on… the radio takes a few seconds to start.</string>
-    <string name="enter_frequency">Frequency</string>
-    <string name="enter_frequency_hint">MHz (14.074) or kHz (7074)</string>
     <string name="step">Tuning step</string>
     <string name="supply_external">%1$.1f V · external supply</string>
     <string name="supply_battery">%1$.1f V · battery</string>
@@ -188,4 +186,13 @@
     <string name="wavelog_ok">Wavelog %1$s answers, the key works. Station locations: %2$d.</string>
     <string name="wavelog_failed">Test failed: %1$s</string>
     <string name="wavelog_help">Live QSO sends the frequency, mode and power when they change, like WaveLogGate. QSOs are logged from the LOG tab. Create the key in Wavelog under Account › API keys with read and write rights.</string>
+    <!-- Frequency entry -->
+    <string name="frequency_title">Frequency</string>
+    <string name="frequency_now">Now</string>
+    <string name="frequency_tunes_to">Tunes to %1$s</string>
+    <string name="backspace">Delete</string>
+    <string name="mhz" translatable="false">MHz</string>
+    <string name="khz" translatable="false">kHz</string>
+    <string name="clear">Clear</string>
+    <string name="done">Done</string>
 </resources>

@@ -13,7 +13,6 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.IBinder;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.MotionEvent;
@@ -21,7 +20,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -63,6 +61,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
 
     private static final int REQ_PERMISSIONS = 1;
     private static final int REQ_ONBOARDING = 2;
+    private static final int REQ_FREQUENCY = 3;
 
     private RadioService service;
     private AppSettings settings;
@@ -167,6 +166,13 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FREQUENCY && resultCode == RESULT_OK) {
+            long hz = FrequencyActivity.result(data);
+            Rig r = rig();
+            if (hz > 0 && r != null) {
+                r.setFrequency(hz);
+            }
+        }
         if (requestCode == REQ_ONBOARDING && resultCode == RESULT_OK) {
             if (service != null) {
                 connect();
@@ -471,33 +477,10 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     }
 
     private void askFrequency() {
-        if (rig() == null) {
-            return;
+        Rig r = rig();
+        if (r != null) {
+            startActivityForResult(FrequencyActivity.intent(this, r.snapshot().frequency), REQ_FREQUENCY);
         }
-        final EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        input.setHint(R.string.enter_frequency_hint);
-        input.setSingleLine(true);
-        FrameLayout box = new FrameLayout(this);
-        int p = Ui.dpi(this, 24);
-        box.setPadding(p, Ui.dpi(this, 8), p, 0);
-        box.addView(input);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.enter_frequency)
-                .setView(box)
-                .setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int which) {
-                        long hz = Tuning.parseFrequency(input.getText().toString());
-                        Rig r = rig();
-                        if (hz > 0 && r != null) {
-                            r.setFrequency(hz);
-                        }
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-        input.requestFocus();
     }
 
     private void setupPtt() {

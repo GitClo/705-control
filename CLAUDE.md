@@ -43,7 +43,8 @@ app/src/main/java/sk/sochan/control705/
               WavelogLink (Live QSO + QSO logging, own thread), WifiNetwork,
               KeepAwake, StatusNotification
   audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)
-  ui/         MainActivity, ConnectionStatus, Tuning, Controls (cards, keys,
+  ui/         MainActivity, FrequencyActivity (own keypad, FrequencyInput),
+              ConnectionStatus, Tuning, Controls (cards, keys,
               switches with lamps, buttons, sliders; see docs/DESIGN.md), Ui,
               Settings-, Onboarding-, DiagnosticsActivity, BatteryExemption
   ui/panels/  Panel + ModePanel, BandPanel, ReceivePanel, TransmitPanel,
