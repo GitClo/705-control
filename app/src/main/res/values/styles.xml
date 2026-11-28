@@ -103,7 +103,8 @@
         <item name="android:scaleType">center</item>
     </style>
 
-    <style name="Field">
+    <!-- Based on the platform EditText: fields built in code (Controls.field) get focus and a cursor from it -->
+    <style name="Field" parent="@android:style/Widget.Material.EditText">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>
