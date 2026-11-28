@@ -68,7 +68,7 @@ public final class RxRecorder {
     public void write(final byte[] pcm) {
         final WavWriter w = writer;
         if (w == null) {
-            return;
+            return; // not recording, or closed
         }
         disk.execute(new Runnable() {
             @Override
@@ -105,5 +105,11 @@ public final class RxRecorder {
             }
         });
         return name + ".wav";
+    }
+
+    /** For good: finishes the file being written, then lets the disk thread go. */
+    public void close() {
+        stop();
+        disk.shutdown();
     }
 }

@@ -16,7 +16,7 @@ import sk.sochan.control705.rig.RigState;
 import sk.sochan.control705.ui.Controls;
 import sk.sochan.control705.ui.Ui;
 
-/** Bands, VFO A/B, split and duplex, tuning step. */
+/** Software scan, bands, VFO A/B, split and duplex, tuning step. */
 public final class BandPanel extends Panel {
 
     /** The main screen keeps the tuning step. */

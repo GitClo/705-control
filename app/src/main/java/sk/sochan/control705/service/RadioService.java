@@ -33,7 +33,9 @@ import sk.sochan.control705.vad.VoiceDetector;
  * Keeps the connection to the radio alive with the screen off: a foreground
  * service with Wi-Fi and wake locks. Uses the phone's current Wi-Fi (home
  * network or the radio's access point) and reconnects by itself when the
- * link drops (radio rebooting, Wi-Fi gone).
+ * link drops (radio rebooting, Wi-Fi gone). Also owns what works on the
+ * receive audio and the radio's state in the background: recording, voice
+ * detection and the Wavelog link.
  */
 public class RadioService extends Service {
 
@@ -171,6 +173,10 @@ public class RadioService extends Service {
     @Override
     public void onDestroy() {
         disconnectAndWait();
+        // Their threads would outlive the service, one more set per start
+        recorder.close();
+        voice.close();
+        wavelog.close();
         super.onDestroy();
     }
 

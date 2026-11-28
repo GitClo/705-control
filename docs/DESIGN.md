@@ -85,8 +85,8 @@ System sans (Roboto) everywhere; numbers with tabular figures.
   frequency labels 11 sp on a dark 70 % plate.
 - **Tuning strip** (52 dp): step key (segmented look, shows "2.5 kHz") +
   ruler dial with amber center line.
-- **Tabs**: fixed row, all six visible, equal width: MODE · BAND · RX · TX ·
-  SCOPE · CW. Text tabs, 48 dp tall, active = Display White text + 3 dp amber
+- **Tabs**: fixed row, all seven visible, equal width: MODE · BAND · RX · TX ·
+  SCOPE · CW · LOG. Text tabs, 44 dp tall, active = Display White text + 3 dp amber
   underline, inactive = Label Grey. 1 dp hairline under the row.
 - **Card / group**: Graphite, 12 dp radius, 16 dp padding, 8 dp between cards;
   section label at the top inside the card.
@@ -109,8 +109,11 @@ System sans (Roboto) everywhere; numbers with tabular figures.
   Idle: Raised Graphite with Hairline outline, "PTT" 18 sp medium. Pressed /
   transmitting: Transmit Red fill, white text "TX". TUNE key on its left
   (96 dp, outline) when a tuner exists.
-- **Text field**: Raised Graphite, 8 dp radius, 48 dp, amber 2 dp bottom
-  line on focus.
+- **Text field**: Raised Graphite, 8 dp radius, 48 dp, 1 dp amber edge on
+  focus, 2 dp Transmit Red edge while its content is wrong (e.g. a report).
+- **Keypad** (frequency entry): 3 x 4 keys 64 dp tall, light 28 sp digits,
+  backspace icon; unit keys MHz / kHz as select keys; Clear (outline) and
+  Done (amber), down where the thumb is.
 
 ## 5. Layout Principles
 

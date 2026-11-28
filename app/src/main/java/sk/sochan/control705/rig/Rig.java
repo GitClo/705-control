@@ -54,7 +54,10 @@ public final class Rig {
     public static final int EVENT_REFUSED = 3;
     public static final int EVENT_POWERED_OFF = 4;
     public static final int EVENT_POWERED_ON = 5;
-    /** No echo or answer since the session started: the radio ignores us, only a new login helps. */
+    /**
+     * The radio ignores us (nothing in the first seconds, or many commands in
+     * a row unanswered later): only a new login helps.
+     */
     public static final int EVENT_NOT_LISTENING = 6;
 
     private static final String TAG = "rig";
@@ -714,8 +717,9 @@ public final class Rig {
         listener.onStateChanged();
     }
 
+    /** Fixed delay, not rate: after the phone held the app asleep, missed runs don't all come at once. */
     private void every(int periodMs, int firstMs, final Runnable task) {
-        timer.scheduleAtFixedRate(new Runnable() {
+        timer.scheduleWithFixedDelay(new Runnable() {
             @Override
             public void run() {
                 synchronized (Rig.this) {

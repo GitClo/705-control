@@ -7,20 +7,26 @@ Author: Matej Socháň
 
 ## Features
 
-- Frequency: drag the digits, type it in, tuning dial with fling, tap or
-  drag in the waterfall, tuning step
+- Frequency: drag the digits, a keypad screen to type it in, tuning dial
+  with fling, tap or drag in the waterfall, tuning step
 - Spectrum and waterfall from the radio's scope (center/fixed/scroll, span,
   speed, reference, hold)
 - Modes, data mode, filters, filter width, PBT
-- Bands through the radio's band stacking registers, VFO A/B, A=B, swap,
-  split, duplex
+- Bands through the radio's band stacking registers, with band edges and
+  defaults of the IARU region (1, 2 or 3); VFO A/B, A=B, swap, split, duplex
+- Software scan of the band: stops where the squelch opens, resumes when
+  it closes; "voice only" skips carriers, data and noise
+- Voice detection in the receive audio (Silero VAD model, on the phone)
 - Receive: AF, RF, squelch, preamp, attenuator, AGC, NB, NR, notches
+- Recording the receive audio to WAV in Downloads
 - Transmit: power in % and watts (5 W on the battery, 10 W on 13.8 V),
   microphone gain, compressor, VOX, monitor, PTT with the phone's microphone
 - TX shown only when the radio really transmits (power out or TX current),
   so a refused PTT (WFM, out of band) is shown as refused
 - Antenna tuner controls only when an AH-705 answers
 - CW: keyer speed, break-in, text sent by the radio's keyer
+- Wavelog: Live QSO (frequency, mode, power like WaveLogGate) and logging
+  QSOs from the LOG tab
 - S-meter, Po/SWR/ALC while transmitting, supply voltage
 - Receive audio with the screen off, volume and mute
 - Power off and on over the network; standby is recognized
@@ -43,19 +49,23 @@ it off from the app). After the POWER button it has to be switched on by hand.
 ```
 ui/          screens; panels/ = the control tabs, views/ = frequency, meter, scope, dial
 service/     RadioService (foreground, Wi-Fi and wake locks, reconnecting),
-             RadioSession (link + rig + audio of one connection)
-rig/         Rig: command queue, polling, state, power and TX detection
+             RadioSession (link + rig + audio of one connection), voice
+             monitor, Wavelog link
+rig/         Rig: command queue, polling, state, power and TX detection, scan
 radio/       what an IC-705 is: commands, modes, levels, bands, meter scales
 civ/         CI-V frames and BCD
 lan/         the radio's network protocol: UDP sessions, login, CI-V and audio streams
-audio/       receive audio to the speaker, microphone to the radio
+audio/       receive audio to the speaker, microphone to the radio, recording
+dsp/         resampler
+vad/         voice detection: Silero model (ONNX Runtime) and classic cues
+logbook/     Wavelog API, QSOs as ADIF
 radiotest/   guided radio test
 app/         Application, settings, crash reports
 log/         diagnostics log
 ```
 
-`lan`, `civ`, `radio` and `rig` are plain Java (no Android classes), so they
-run in unit tests on a PC.
+`lan`, `civ`, `radio`, `rig`, `dsp`, `vad`, `logbook` and `log` are plain
+Java (no Android classes), so they run in unit tests on a PC.
 
 Threads:
 - `lan`: one event loop thread per connection does all protocol work;
@@ -65,32 +75,28 @@ Threads:
 - UI on the main thread; the service posts every callback there.
 
 The protocol, the CI-V commands and how the IC-705 really behaves
-(standby, refusals, PTT, voltages) are written down in
-[docs/PROTOCOL.md](docs/PROTOCOL.md).
+(standby, refusals, PTT, voltages, squelch timing) are written down in
+[docs/PROTOCOL.md](docs/PROTOCOL.md); the UI design system in
+[docs/DESIGN.md](docs/DESIGN.md).
 
 ## Building
 
-Android Studio: open the folder, it sets up Gradle (let it update the
-Android Gradle plugin if it asks). Release builds read the signing key from
-the environment: `KEYSTORE`, `KEY_ALIAS`, `KEY_PASS`.
+Gradle (wrapper 9.9, Android Gradle plugin 9.5): `./gradlew assembleDebug`,
+`./gradlew test`. Android Studio opens the folder as it is. Release builds
+read the signing key from the environment: `KEYSTORE`, `KEY_ALIAS`,
+`KEY_PASS`; keep the keystore safe, updates must be signed with the same key.
 
-Without Gradle (aapt, javac, d8 or dx, apksigner):
-
-```sh
-ANDROID_JAR=$ANDROID_HOME/platforms/android-36/android.jar \
-KEYSTORE=~/keys/705-control.jks KEY_PASS=... ./build.sh
-```
-
-aapt 1 can't read the API 36 resource table; point `RES_JAR` at an API 34
-`android.jar` then.
-
-Keep the keystore safe: updates must be signed with the same key.
+Dependencies: ONNX Runtime (MIT) for the voice model; the Silero VAD model
+(MIT) is in the assets. Only arm64 native code is packaged.
 
 ## Tests
 
 `app/src/test`: CI-V and BCD, the obfuscation, sequence tracking, the state
-decoder with frames from real IC-705 logs, the scope assembler, and `Rig`
-against a fake radio that answers like the measured IC-705.
+decoder with frames from real IC-705 logs, the scope assembler, band edges
+per region, the scanner, `Rig` against a fake radio that answers like the
+measured IC-705, the resampler, WAV writing, voice detection on a speech
+sample, the Wavelog client against a fake Wavelog, ADIF records and the
+frequency keypad.
 
 `VirtualRigTest` runs the whole stack against wfweb's virtual rig
 (`virtualrig --rigs 2 --civ a4 --control-port 0`) when `VIRTUAL_RIG` is set
@@ -98,6 +104,6 @@ to its address.
 
 ## Debugging
 
-`adb logcat -s 705/link 705/control 705/civ 705/rig 705/audio 705/service`,
+`adb logcat -s 705/link 705/control 705/civ 705/rig 705/audio 705/service 705/voice 705/wavelog`,
 or the Diagnostics screen in the app (Settings › Diagnostics). Settings ›
 Guided radio test walks through the radio's behaviour and saves a log.

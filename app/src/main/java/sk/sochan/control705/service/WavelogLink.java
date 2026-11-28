@@ -128,4 +128,10 @@ final class WavelogLink {
             }
         });
     }
+
+    /** For good: a QSO being logged still goes out, then the thread ends. */
+    void close() {
+        stop();
+        worker.shutdown();
+    }
 }

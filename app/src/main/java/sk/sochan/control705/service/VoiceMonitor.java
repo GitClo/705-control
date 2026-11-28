@@ -3,6 +3,7 @@ package sk.sochan.control705.service;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 import sk.sochan.control705.log.DiagLog;
 import sk.sochan.control705.vad.SileroVad;
@@ -59,7 +60,7 @@ final class VoiceMonitor {
 
     /** From the network thread, for every audio packet. */
     void feed(final byte[] pcm) {
-        worker.execute(new Runnable() {
+        run(new Runnable() {
             @Override
             public void run() {
                 if (detector == null || failed) {
@@ -89,5 +90,33 @@ final class VoiceMonitor {
                 }
             }
         });
+    }
+
+    /** On the worker; after close() the session's last packets are dropped. */
+    private void run(Runnable task) {
+        try {
+            worker.execute(task);
+        } catch (RejectedExecutionException e) {
+            // closed
+        }
+    }
+
+    /** For good: frees the model and lets the worker thread go. */
+    void close() {
+        worker.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (model != null) {
+                    try {
+                        model.close();
+                    } catch (Exception e) {
+                        DiagLog.i(TAG, "closing the voice model: " + e);
+                    }
+                    model = null;
+                }
+                detector = null;
+            }
+        });
+        worker.shutdown();
     }
 }

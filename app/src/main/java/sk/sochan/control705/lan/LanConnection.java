@@ -96,7 +96,7 @@ public final class LanConnection {
                 checkConnected();
             }
         }, CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-        loop.scheduleAtFixedRate(new Runnable() {
+        loop.scheduleWithFixedDelay(new Runnable() {
             @Override
             public void run() {
                 checkSilence();

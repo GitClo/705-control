@@ -141,8 +141,9 @@ abstract class UdpSession {
     protected void beforeClose() {
     }
 
+    /** Fixed delay: after the phone held the app asleep, missed pings don't all go out at once. */
     protected ScheduledFuture<?> every(int periodMs, final Runnable task) {
-        ScheduledFuture<?> f = loop.scheduleAtFixedRate(new Runnable() {
+        ScheduledFuture<?> f = loop.scheduleWithFixedDelay(new Runnable() {
             @Override
             public void run() {
                 if (!running) {
