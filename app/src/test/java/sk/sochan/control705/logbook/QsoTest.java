@@ -43,4 +43,16 @@ public class QsoTest {
     public void noBandOutsideAmateurBands() {
         assertFalse(new Qso("X", TIME, 118000000, Mode.AM, "", "", "", "", -1).adif().contains("BAND"));
     }
+
+    @Test
+    public void reportsAreRsOrRst() {
+        assertTrue(Qso.validReport("", Mode.FM));
+        assertTrue(Qso.validReport("57", Mode.USB));
+        assertTrue(Qso.validReport("579", Mode.CW));
+        assertFalse(Qso.validReport("99999", Mode.FM));
+        assertFalse(Qso.validReport("69", Mode.FM));     // readability is 1-5
+        assertFalse(Qso.validReport("50", Mode.FM));     // strength 1-9
+        assertFalse(Qso.validReport("579", Mode.FM));    // no tone in phone
+        assertFalse(Qso.validReport("57", Mode.CW));     // CW needs the tone
+    }
 }

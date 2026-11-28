@@ -46,7 +46,21 @@ public final class Qso {
 
     /** 599 where the report has a tone part (CW, RTTY), else 59. */
     public static String usualReport(int mode) {
-        return mode == Mode.CW || mode == Mode.CW_R || mode == Mode.RTTY || mode == Mode.RTTY_R ? "599" : "59";
+        return reportHasTone(mode) ? "599" : "59";
+    }
+
+    /**
+     * Empty (the usual report), or RS for phone (readability 1-5, strength
+     * 1-9, e.g. 57) and RST for CW and RTTY (plus tone 1-9, e.g. 579).
+     */
+    public static boolean validReport(String report, int mode) {
+        String r = report.trim();
+        return r.isEmpty() || r.matches(reportHasTone(mode) ? "[1-5][1-9][1-9]" : "[1-5][1-9]");
+    }
+
+    /** CW and RTTY reports have a tone part (RST), phone reports don't (RS). */
+    public static boolean reportHasTone(int mode) {
+        return mode == Mode.CW || mode == Mode.CW_R || mode == Mode.RTTY || mode == Mode.RTTY_R;
     }
 
     /** The record, ending with <EOR>. */

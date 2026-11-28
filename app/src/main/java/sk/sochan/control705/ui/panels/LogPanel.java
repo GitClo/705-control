@@ -3,6 +3,7 @@ package sk.sochan.control705.ui.panels;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -91,6 +92,9 @@ public final class LogPanel extends Panel {
         LinearLayout reports = Controls.row(card);
         rstSent = Controls.field(reports, "", InputType.TYPE_CLASS_NUMBER);
         rstReceived = Controls.field(reports, "", InputType.TYPE_CLASS_NUMBER);
+        InputFilter[] rstLength = {new InputFilter.LengthFilter(3)};
+        rstSent.setFilters(rstLength);
+        rstReceived.setFilters(rstLength);
         name = Controls.field(card, "Name (optional)", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         comment = Controls.field(card, "Comment (optional)", InputType.TYPE_CLASS_TEXT
@@ -143,9 +147,17 @@ public final class LogPanel extends Panel {
             return;
         }
         RigState s = r.snapshot();
+        String sent = rstSent.getText().toString();
+        String received = rstReceived.getText().toString();
+        if (!Qso.validReport(sent, s.mode) || !Qso.validReport(received, s.mode)) {
+            result.setText(Qso.reportHasTone(s.mode)
+                    ? "A report is RST: readability 1-5, strength 1-9, tone 1-9, e.g. 579."
+                    : "A report is RS: readability 1-5, strength 1-9, e.g. 57.");
+            return;
+        }
         long time = startedAt > 0 ? startedAt : System.currentTimeMillis();
-        Qso qso = new Qso(callsign, time, s.frequency, s.mode, rstSent.getText().toString(),
-                rstReceived.getText().toString(), name.getText().toString(), comment.getText().toString(),
+        Qso qso = new Qso(callsign, time, s.frequency, s.mode, sent, received, name.getText().toString(),
+                comment.getText().toString(),
                 MeterScale.logWatts(s.level(Level.RF_POWER), s.vd));
         logButton.setEnabled(false);
         result.setText("Logging " + qso.call + "…");
