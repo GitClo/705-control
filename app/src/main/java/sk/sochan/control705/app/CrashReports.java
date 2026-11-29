@@ -11,6 +11,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 
+import sk.sochan.control705.BuildConfig;
 import sk.sochan.control705.log.DiagLog;
 
 /**
@@ -60,7 +61,7 @@ public final class CrashReports {
         StringWriter text = new StringWriter();
         PrintWriter out = new PrintWriter(text);
         out.println("Android " + Build.VERSION.RELEASE + ", " + Build.MANUFACTURER + " " + Build.MODEL
-                + ", app " + BuildInfo.VERSION);
+                + ", app " + BuildConfig.VERSION_NAME);
         out.println("Thread: " + t.getName());
         e.printStackTrace(out);
         out.println();

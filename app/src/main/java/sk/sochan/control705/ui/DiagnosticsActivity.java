@@ -25,7 +25,7 @@ import java.util.Locale;
 
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
-import sk.sochan.control705.app.BuildInfo;
+import sk.sochan.control705.BuildConfig;
 import sk.sochan.control705.civ.Hex;
 import sk.sochan.control705.log.DiagLog;
 import sk.sochan.control705.radio.Mode;
@@ -167,7 +167,7 @@ public class DiagnosticsActivity extends Activity {
 
     private String statsText() {
         StringBuilder sb = new StringBuilder();
-        sb.append("App ").append(BuildInfo.VERSION).append(", Android ").append(Build.VERSION.RELEASE)
+        sb.append("App ").append(BuildConfig.VERSION_NAME).append(", Android ").append(Build.VERSION.RELEASE)
                 .append(", ").append(Build.MODEL).append('\n');
         sb.append("Radio ").append(new AppSettings(this).radioHost()).append('\n');
         RadioService svc = service;

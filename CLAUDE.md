@@ -52,7 +52,7 @@ app/src/main/java/sk/sochan/control705/
   ui/views/   FrequencyView, MeterView, SpectrumView, DialView
   radiotest/  RadioTestActivity + RadioTestSession (guided test, own raw link,
               saves log to Downloads, share intent)
-  app/        ControlApp, AppSettings (SharedPreferences), CrashReports, BuildInfo
+  app/        ControlApp, AppSettings (SharedPreferences), CrashReports
   dsp/        Resampler (FIR low-pass + interpolation)
   vad/        SileroVad (ONNX model in assets), VoiceFeatures (voicing, level
               variation), VoiceDetector (hysteresis, silence gate)
@@ -63,7 +63,6 @@ app/src/main/java/sk/sochan/control705/
 app/src/test/java/…  JUnit 4 tests (see Tests)
 docs/PROTOCOL.md      protocol + CI-V + MEASURED IC-705 behaviour — read it first
 docs/DESIGN.md        UI design system: palette, type, the three control kinds
-build.sh              build without Gradle (aapt/javac/d8|dx/apksigner)
 ```
 
 `lan`, `civ`, `radio`, `rig`, `dsp`, `vad`, `logbook`, `log` are plain Java (no
@@ -132,15 +131,14 @@ Android imports) and must stay that way, so they run in JVM tests.
 - Debug and release builds are signed with different keys: switching
   between them on the phone needs an uninstall.
 - Release signing reads env: `KEYSTORE`, `KEY_ALIAS` (default `matej`),
-  `KEY_PASS`. Keystore `705-control-upload-key.jks` (PKCS12, CN=Matej Socháň,
-  C=SK) lives OUTSIDE the repo with its password file. Never commit it,
-  never print the password. Same key for all updates and Play upload.
-- `build.sh` (no Gradle): reads package/version/SDKs from build.gradle.kts,
-  injects them into a temp manifest for aapt. Needs `ANDROID_JAR`
-  (API 36), optional `RES_JAR` (API 34 jar for aapt 1), `KEYSTORE`, `KEY_PASS`.
-- Keep `app/BuildInfo.VERSION` in sync with `versionName`.
-- Code is Java 8 style with anonymous classes (no lambdas) because the
-  original sandbox only had `dx`. With Gradle/d8 lambdas work — ask Matej
+  `KEY_PASS`. No release key exists yet (2026-11-29): Matej creates one
+  (PKCS12) before the first GitHub release; it lives OUTSIDE the repo with
+  its password. Never commit it, never print the password. All GitHub
+  releases must use the same key, or testers can't update.
+- The version is `versionName` / `versionCode` in `app/build.gradle.kts`;
+  code reads it as `BuildConfig.VERSION_NAME`.
+- Code is Java 8 style with anonymous classes (no lambdas), as it started
+  in a sandbox with only `dx`. With Gradle/d8 lambdas work — ask Matej
   before converting.
 
 ## Tests

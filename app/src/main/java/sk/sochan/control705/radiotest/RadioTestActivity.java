@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
 
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
-import sk.sochan.control705.app.BuildInfo;
+import sk.sochan.control705.BuildConfig;
 import sk.sochan.control705.civ.CivFrame;
 import sk.sochan.control705.civ.Hex;
 import sk.sochan.control705.lan.SocketBinder;
@@ -428,7 +428,7 @@ public class RadioTestActivity extends Activity {
             }
         });
         RadioTestSession s = session;
-        s.log("info", "705 Control " + BuildInfo.VERSION + ", radio test");
+        s.log("info", "705 Control " + BuildConfig.VERSION_NAME + ", radio test");
         s.log("info", "phone " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
                 + " (API " + Build.VERSION.SDK_INT + ")");
         s.log("info", "time " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(new Date()));

@@ -35,6 +35,11 @@ android {
         }
     }
 
+    buildFeatures {
+        // BuildConfig.VERSION_NAME in reports and logs
+        buildConfig = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
