@@ -27,11 +27,21 @@ Author: Matej Socháň
 - CW: keyer speed, break-in, text sent by the radio's keyer
 - Wavelog: Live QSO (frequency, mode, power like WaveLogGate) and logging
   QSOs from the LOG tab
+- Position from the radio's GPS as a Maidenhead locator in the top bar
 - S-meter, Po/SWR/ALC while transmitting, supply voltage
 - Receive audio with the screen off, volume and mute
 - Power off and on over the network; standby is recognized
 - Onboarding, diagnostics (log, counters, raw CI-V), guided radio test that
   saves a log to Downloads
+
+## Install
+
+Download the APK from the
+[Releases](../../releases) page and open it on the phone (allow installs
+from the browser or file manager when Android asks).
+
+- Android 10 or newer, 64-bit ARM phone (practically every phone since 2019)
+- The phone on the same Wi-Fi as the radio, or on the radio's own access point
 
 ## Radio setup
 

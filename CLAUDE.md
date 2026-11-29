@@ -4,21 +4,15 @@ Android app for remote control of an Icom IC-705 over Wi-Fi (the radio's
 built-in RS-BA1 network server). Author and owner: Matej Socháň.
 Package `sk.sochan.control705`, app name "705 Control".
 
-## Working with Matej
+## Principles
 
-- Talk to him in **Slovak**. Code, comments, commit messages, docs and UI
-  strings in **English**.
-- Direct, terse, technically precise. No hedging, no filler.
-- **Ask before any action that changes things**: editing beyond what was
-  asked, deleting, committing, pushing, publishing, installing on his phone,
-  changing project structure or dependencies. If unsure what he wants, ask.
+- Code, comments, commit messages, docs and UI strings in English.
 - Code style: simple, readable, human-engineered. No over-engineering, no
   "LLM-looking" code (needless interfaces, factories, wrappers, comments
   that restate the code, defensive noise). Comments explain *why*, briefly.
   Match the style already in the project.
-- He is the radio operator: he tests on the real radio and sends logs.
-  When radio behaviour is unknown, don't guess: add a step to the guided
-  radio test or a probe, and ask him for the log.
+- When radio behaviour is unknown, don't guess: measure it (a step in the
+  guided radio test, a probe, a log from the real radio).
 - The radio decides, not the app: never refuse a radio action in software
   (e.g. no PTT blocking by band/mode; MARS-modded radios exist). The app
   only shows what the radio really does.
@@ -123,9 +117,9 @@ Android imports) and must stay that way, so they run in JVM tests.
   IC-705 provides NO IQ over LAN.
 - GPS `23 00`: latitude, longitude (BCD degrees + minutes MM.mmmm, 01 =
   N/E), then altitude, course, speed, UTC time; `23 00 FF` with the GPS
-  switched off. Read every ~10 s; the
-  locator shows in the top bar and the LOG tab. Never put Matej's real
-  position in code, tests or docs.
+  switched off. Read every ~10 s; the locator shows in the top bar and
+  the LOG tab. Never put a real (the operator's) position in code, tests
+  or docs: use public places.
 
 ## Build
 
@@ -136,20 +130,18 @@ Android imports) and must stay that way, so they run in JVM tests.
 - Debug and release builds are signed with different keys: switching
   between them on the phone needs an uninstall.
 - Release signing reads env: `KEYSTORE`, `KEY_ALIAS` (default `matej`),
-  `KEY_PASS`. Release key: `~/.keys/705-control-upload-key.jks` (PKCS12,
-  alias `matej`, created 2026-11-29), OUTSIDE the repo. Never commit it,
-  never print or ask for the password: Matej runs the release build. All
-  GitHub releases must use this key, or testers can't update.
+  `KEY_PASS`. The key lives OUTSIDE the repo; never commit it or print its
+  password. All releases must use the same key, or users can't update.
 - The version is `versionName` / `versionCode` in `app/build.gradle.kts`;
   code reads it as `BuildConfig.VERSION_NAME`.
 - Code is Java 8 style with anonymous classes (no lambdas), as it started
-  in a sandbox with only `dx`. With Gradle/d8 lambdas work — ask Matej
-  before converting.
+  in a sandbox with only `dx`. With Gradle/d8 lambdas work — ask the
+  maintainer before converting.
 
 ## Tests
 
 - `civ/CivTest`, `lan/LanTest` (obfuscation vectors, seq tracking, ping),
-  `rig/StateDecoderTest` (real frames from his logs), `rig/ScopeAssemblerTest`,
+  `rig/StateDecoderTest` (real frames from IC-705 logs), `rig/ScopeAssemblerTest`,
   `radio/BandTest` (band edges per region),
   `rig/RigTest` against `rig/FakeIc705` (behaves like the measured radio:
   echo, FM refusals, standby FA, PTT=1 with Po/Id 0 when refused, deaf
@@ -159,17 +151,16 @@ Android imports) and must stay that way, so they run in JVM tests.
   user/pass `wfweb`), runs only with env `VIRTUAL_RIG=<host>`. The virtual
   rig has no Po/Id, so it checks `pttOn`, not `transmitting`.
 - After changing rig/lan logic: run tests, and if behaviour on the real
-  radio is involved, ask Matej to test (Diagnostics → Copy report, or
+  radio is involved, test on the radio (Diagnostics → Copy report, or
   Settings → Guided radio test → Save and share).
 
 ## Licensing
 
 - All current code was rewritten from docs/PROTOCOL.md (facts), not
   translated from wfweb. Reading wfweb/wfview/kappanhang/Icom docs for
-  protocol FACTS is fine (Matej confirmed); writing new code from them is
+  protocol FACTS is fine; writing new code from them is
   fine; copying or line-by-line translating their code is not.
-- `LICENSE` is still the old GPLv3 text — license choice is pending
-  (Matej decides: proprietary vs MIT/Apache). Don't change it unasked.
+- The license is the author's decision; don't change `LICENSE` unasked.
 - Avoid "Icom"/"IC-705" in app name or icon (trademark); "for IC-705" in
   descriptions is fine.
 
@@ -190,8 +181,8 @@ Android imports) and must stay that way, so they run in JVM tests.
 - Settings: URL, read+write API key, radio name, station location (loaded
   by "Test Wavelog": /api/version + /api/station_info/{key}).
 - Wavelog refuses a QSO whose MY_GRIDSQUARE differs from the station
-  location's locator ("Differing locator … SKIPPED", even JO70fd vs
-  JO70fc). So QSOs carry no MY_GRIDSQUARE; the LOG tab warns when the
+  location's locator ("Differing locator … SKIPPED", even for another
+  subsquare of the same square). So QSOs carry no MY_GRIDSQUARE; the LOG tab warns when the
   radio's GPS locator differs from the station location's.
 - HTTP goes over Android's default network (not bound to the radio's Wi-Fi);
   cleartext allowed for self-hosted Wavelog on the LAN.
