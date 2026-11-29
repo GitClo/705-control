@@ -3,6 +3,7 @@ package sk.sochan.control705.ui.panels;
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.Locale;
 
@@ -24,6 +25,9 @@ public final class ModePanel extends Panel {
     private final Controls.Slider width;
     private final Controls.Slider pbtInner;
     private final Controls.Slider pbtOuter;
+    private final View pbtReset;
+    private final TextView fixedFilter;
+    private final TextView noPbt;
     private int mode = Mode.USB;
 
     public ModePanel(Context context, final Host host) {
@@ -78,6 +82,7 @@ public final class ModePanel extends Panel {
                 }
             }
         });
+        fixedFilter = Controls.hint(filterCard, "FM, WFM and DV have fixed filters: FIL1-3 choose the width.");
 
         LinearLayout pbtCard = Controls.card(view, "Passband tuning");
         Controls.Format offset = new Controls.Format() {
@@ -88,7 +93,7 @@ public final class ModePanel extends Panel {
         };
         pbtInner = Controls.slider(pbtCard, "Inner", 255, offset, levelSetter(Level.PBT_INNER));
         pbtOuter = Controls.slider(pbtCard, "Outer", 255, offset, levelSetter(Level.PBT_OUTER));
-        Controls.button(pbtCard, "Reset PBT", new View.OnClickListener() {
+        pbtReset = Controls.button(pbtCard, "Reset PBT", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Rig r = host.rig();
@@ -98,6 +103,7 @@ public final class ModePanel extends Panel {
                 }
             }
         });
+        noPbt = Controls.hint(pbtCard, "Not in FM, WFM and DV.");
     }
 
     @Override
@@ -111,5 +117,14 @@ public final class ModePanel extends Panel {
         }
         pbtInner.setValue(s.level(Level.PBT_INNER));
         pbtOuter.setValue(s.level(Level.PBT_OUTER));
+        // Measured: in FM the radio refuses width (1A 03) and PBT (14 07/08)
+        boolean passband = Mode.hasPassband(s.mode);
+        width.setEnabled(passband);
+        pbtInner.setEnabled(passband);
+        pbtOuter.setEnabled(passband);
+        pbtReset.setEnabled(passband);
+        pbtReset.setAlpha(passband ? 1f : 0.4f);
+        fixedFilter.setVisibility(passband ? View.GONE : View.VISIBLE);
+        noPbt.setVisibility(passband ? View.GONE : View.VISIBLE);
     }
 }

@@ -332,6 +332,12 @@ public final class Controls {
             bar.setProgress(v);
             value.setText(format.format(v));
         }
+
+        /** Greyed out where the radio has no such setting (e.g. PBT in FM). */
+        public void setEnabled(boolean enabled) {
+            bar.setEnabled(enabled);
+            ((View) bar.getParent()).setAlpha(enabled ? 1f : 0.4f);
+        }
     }
 
     public static Slider slider(ViewGroup parent, String label, int max, Format format, final OnValue listener) {
