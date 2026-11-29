@@ -35,7 +35,7 @@ app/src/main/java/sk/sochan/control705/
   radio/      IC-705 knowledge: Commands (CI-V bodies + constants), Mode, Level
               (enum, 14 xx), Function (enum, 16 xx), Band (edges per IARU
               Region, user picks it in onboarding/settings), FilterWidth,
-              MeterScale
+              MeterScale, GpsPosition (23 00 → locator)
   rig/        Rig (monitor facade), RigState, CommandQueue, Command, Keys,
               Poller, StateDecoder, ScopeAssembler, Scanner (software scan:
               squelch 15 01 per channel, hold, voice-only skips)
@@ -121,6 +121,10 @@ Android imports) and must stay that way, so they run in JVM tests.
   (every gain tried on air made Silero worse).
 - Audio: 16-bit LE mono PCM, default 48 kHz, demodulated audio only — the
   IC-705 provides NO IQ over LAN.
+- GPS `23 00`: latitude, longitude (BCD degrees + minutes MM.mmmm, 01 =
+  N/E), then altitude, course, speed, UTC time. Read every ~10 s; the
+  locator shows in the top bar and the LOG tab. Never put Matej's real
+  position in code, tests or docs.
 
 ## Build
 
@@ -184,6 +188,10 @@ Android imports) and must stay that way, so they run in JVM tests.
   characters (Wavelog parses with mb_substr).
 - Settings: URL, read+write API key, radio name, station location (loaded
   by "Test Wavelog": /api/version + /api/station_info/{key}).
+- Wavelog refuses a QSO whose MY_GRIDSQUARE differs from the station
+  location's locator ("Differing locator … SKIPPED", even JO70fd vs
+  JO70fc). So QSOs carry no MY_GRIDSQUARE; the LOG tab warns when the
+  radio's GPS locator differs from the station location's.
 - HTTP goes over Android's default network (not bound to the radio's Wi-Fi);
   cleartext allowed for self-hosted Wavelog on the LAN.
 - Tests: `logbook/WavelogClientTest` against `FakeWavelog` (answers like

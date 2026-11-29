@@ -192,6 +192,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         }
         bandPanel.setRegion(settings.region());
         logPanel.setReady(settings.canLogQso());
+        logPanel.setStationGrid(settings.wavelogStationGrid());
         if (service != null) {
             service.setClient(this); // sends the link state again, settings may have changed
             service.applyWavelogSettings();

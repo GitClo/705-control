@@ -44,6 +44,7 @@ public final class LogPanel extends Panel {
     private static final int RECENT = 8;
 
     private final TextView radio;
+    private final TextView place;
     private final EditText call;
     private final EditText rstSent;
     private final EditText rstReceived;
@@ -56,6 +57,7 @@ public final class LogPanel extends Panel {
     private final LinkedList<String> logged = new LinkedList<>();
     private long startedAt;
     private boolean ready;
+    private String stationGrid = "";
     private int mode = -1;
 
     public LogPanel(Context context, final LogHost host) {
@@ -66,6 +68,9 @@ public final class LogPanel extends Panel {
         radio.setTextColor(context.getColor(R.color.text_label));
         radio.setPadding(0, 0, 0, Ui.dpi(context, 4));
         card.addView(radio);
+        place = Controls.hint(card, "");
+        place.setTextColor(context.getColor(R.color.amber));
+        place.setVisibility(View.GONE);
 
         call = Controls.field(card, "Callsign", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -129,6 +134,28 @@ public final class LogPanel extends Panel {
             result.setText("Set up Wavelog in Settings (address, key, station location) to log QSOs.");
         } else if (result.getText().toString().startsWith("Set up")) {
             result.setText("");
+        }
+    }
+
+    /** The locator of the Wavelog station location QSOs go to. */
+    public void setStationGrid(String grid) {
+        stationGrid = grid.trim();
+    }
+
+    /**
+     * Where the radio's GPS says we are. Wavelog files a QSO under the
+     * station location's locator (it refuses another MY_GRIDSQUARE), so a
+     * different place is pointed out, e.g. when portable.
+     */
+    private void showPlace(RigState s) {
+        String here = s.position != null ? s.position.locator() : "";
+        int compare = Math.min(stationGrid.length(), here.length());
+        boolean elsewhere = compare >= 4
+                && !here.substring(0, compare).equalsIgnoreCase(stationGrid.substring(0, compare));
+        place.setVisibility(elsewhere ? View.VISIBLE : View.GONE);
+        if (elsewhere) {
+            place.setText("The radio's GPS says " + here + ", the station location is " + stationGrid
+                    + ". QSOs are logged under the station location: choose another in Settings if you moved.");
         }
     }
 
@@ -212,8 +239,10 @@ public final class LogPanel extends Panel {
     @Override
     public void update(RigState s) {
         if (s.frequency > 0 && s.mode >= 0) {
-            radio.setText(Ui.formatFreq(s.frequency) + " · " + Mode.name(s.mode));
+            radio.setText(Ui.formatFreq(s.frequency) + " · " + Mode.name(s.mode)
+                    + (s.position != null ? " · " + s.position.locator() : ""));
         }
+        showPlace(s);
         if (s.mode != mode) {
             mode = s.mode;
             showReports();

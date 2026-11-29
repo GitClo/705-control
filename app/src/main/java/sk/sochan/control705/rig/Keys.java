@@ -25,6 +25,7 @@ final class Keys {
     static final String POWER = "power";
     static final String BAND = "band";
     static final String CW = "cw";
+    static final String GPS = "gps";
 
     private Keys() {
     }

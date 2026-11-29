@@ -18,11 +18,14 @@ final class Poller {
     private static final int SETTINGS_PER_ROUND = 6;
     /** A tuner may be plugged in later: look for one every this many slow rounds. */
     private static final int TUNER_CHECK_ROUNDS = 20;
+    /** The position changes slowly: every this many settings rounds (~10 s). */
+    private static final int GPS_ROUNDS = 4;
 
     private final CommandQueue queue;
     private int fastRound;
     private int slowRound;
     private int nextSetting;
+    private int settingsRound;
 
     Poller(CommandQueue queue) {
         this.queue = queue;
@@ -48,6 +51,7 @@ final class Poller {
             queue.read(Keys.scope(setting), Commands.readScope(setting));
         }
         readMeter(Commands.VD);
+        readGps();
     }
 
     void fast(RigState s) {
@@ -96,6 +100,9 @@ final class Poller {
         queue.read(Keys.ATTENUATOR, Commands.read(Commands.ATTENUATOR));
         queue.read(Keys.FILTER_WIDTH, Commands.read(Commands.SETTINGS, Commands.FILTER_WIDTH));
         readMeter(Commands.VD);
+        if (++settingsRound % GPS_ROUNDS == 0) {
+            readGps();
+        }
     }
 
     /** After switching VFOs. */
@@ -112,6 +119,10 @@ final class Poller {
 
     void readPttState() {
         queue.read(Keys.PTT_STATE, Commands.read(Commands.TX, Commands.PTT));
+    }
+
+    private void readGps() {
+        queue.read(Keys.GPS, Commands.read(Commands.GPS, Commands.GPS_POSITION));
     }
 
     private void readLevel(Level l) {

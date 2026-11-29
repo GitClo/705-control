@@ -26,16 +26,20 @@ public final class WavelogClient {
         public final int id;
         public final String name;
         public final String callsign;
+        /** Maidenhead locator of the location; Wavelog refuses QSOs logged with another MY_GRIDSQUARE. */
+        public final String gridsquare;
 
-        Station(int id, String name, String callsign) {
+        public Station(int id, String name, String callsign, String gridsquare) {
             this.id = id;
             this.name = name;
-            this.callsign = callsign;
+            this.callsign = callsign != null ? callsign : "";
+            this.gridsquare = gridsquare != null ? gridsquare : "";
         }
 
+        /** "Home (OM0ABC)", how the settings list it. */
         @Override
         public String toString() {
-            return name + " (" + callsign + ")";
+            return callsign.isEmpty() ? name : name + " (" + callsign + ")";
         }
     }
 
@@ -81,7 +85,7 @@ public final class WavelogClient {
                 String id = Json.string(m, "station_id");
                 if (id != null) {
                     stations.add(new Station(Integer.parseInt(id), Json.string(m, "station_profile_name"),
-                            Json.string(m, "station_callsign")));
+                            Json.string(m, "station_callsign"), Json.string(m, "station_gridsquare")));
                 }
             }
         }

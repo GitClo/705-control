@@ -92,6 +92,9 @@ final class ConnectionStatus {
             double volts = MeterScale.volts(s.vd);
             text = activity.getString(volts < MeterScale.BATTERY_MAX_VOLTS
                     ? R.string.supply_battery : R.string.supply_external, volts);
+            if (s.position != null) {
+                text += " · " + s.position.locator(); // from the radio's GPS
+            }
         }
         subtitle.setText(text);
         subtitle.setTextColor(activity.getColor(linkError ? R.color.fault : R.color.text_label));

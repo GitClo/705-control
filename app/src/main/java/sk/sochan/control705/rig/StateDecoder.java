@@ -4,6 +4,7 @@ import sk.sochan.control705.civ.Bcd;
 import sk.sochan.control705.civ.CivFrame;
 import sk.sochan.control705.radio.Commands;
 import sk.sochan.control705.radio.FilterWidth;
+import sk.sochan.control705.radio.GpsPosition;
 import sk.sochan.control705.radio.Function;
 import sk.sochan.control705.radio.Level;
 
@@ -74,6 +75,11 @@ final class StateDecoder {
                 return tx(f, s, recent);
             case Commands.SCOPE:
                 return scope(f, s, recent);
+            case Commands.GPS:
+                if (f.sub() == Commands.GPS_POSITION && n >= 13) {
+                    s.position = GpsPosition.parse(f.bytes(), f.offset(2), n - 2);
+                }
+                return true;
             default:
                 return false;
         }

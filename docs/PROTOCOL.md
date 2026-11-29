@@ -228,6 +228,7 @@ Encodings:
 | 1C 00     | PTT                                              |
 | 1C 01     | antenna tuner (AH-705)                           |
 | 21 00/01  | RIT                                              |
+| 23 00     | GPS position (the radio's own GPS)               |
 | 25 00/01  | frequency of the selected / other VFO            |
 | 26 00     | mode, data, filter of the selected VFO           |
 | 27 00     | scope data                                       |
@@ -278,6 +279,15 @@ in center mode f1 is the centre and f2 the half span.
   tuning away, closed after 90–150 ms. An S9+ carrier (S-meter 164) did
   not open the channels 12.5 kHz next to it. The app's software scan
   builds on this (110 ms per channel plus the reads, ~7 channels/s).
+- **GPS position `23 00`** (measured 2026-11-29, fix indoors): 27 bytes
+  after `23 00`, BCD, most significant first:
+  latitude `DD MM mm mm NS` (degrees; minutes MM.mmmm; 01 = north),
+  longitude `0D DD MM mm mm EW` (01 = east), altitude `00 22 76 00`
+  (read as 0227.6 m, last byte presumably the sign; not used), course
+  `03 28` (328°), speed `00 00 29` (2.9 km/h, GPS noise at rest), UTC
+  date and time `20 26 11 29 15 23 46`. The app uses only latitude and
+  longitude (Maidenhead locator). Without a fix the app expects zeros or
+  FA; not measured yet.
 - **LAN audio level** (FM, measured 2026-11-29): with the squelch closed
   the radio sends exact zeros. Not changed by the AF gain (`14 01`; 0 %
   still gives full LAN audio). Received speech came at about -48 dBFS

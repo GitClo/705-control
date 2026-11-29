@@ -28,6 +28,7 @@ public final class Commands {
     public static final int SETTINGS = 0x1a;
     public static final int TX = 0x1c;
     public static final int RIT = 0x21;
+    public static final int GPS = 0x23;
     public static final int VFO_FREQUENCY = 0x25;
     public static final int VFO_MODE = 0x26;
     public static final int SCOPE = 0x27;
@@ -36,6 +37,9 @@ public final class Commands {
     public static final int BAND_STACK = 0x01;
     public static final int FILTER_WIDTH = 0x03;
     public static final int DATA_MODE = 0x06;
+
+    // Sub commands of GPS (23)
+    public static final int GPS_POSITION = 0x00;
 
     // Sub commands of TX (1C)
     public static final int PTT = 0x00;

@@ -1,6 +1,7 @@
 package sk.sochan.control705.rig;
 
 import sk.sochan.control705.radio.Function;
+import sk.sochan.control705.radio.GpsPosition;
 import sk.sochan.control705.radio.Level;
 
 /**
@@ -44,6 +45,9 @@ public final class RigState implements Cloneable {
     public int tuner;
     /** Whether an external tuner (AH-705) answers. */
     public int tunerAvailable = UNKNOWN;
+
+    /** From the radio's GPS; null without a fix (or a GPS switched off). */
+    public GpsPosition position;
 
     /** YES while the squelch is open; read only while scanning. */
     public int squelchOpen = UNKNOWN;
