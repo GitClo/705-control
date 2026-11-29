@@ -122,7 +122,8 @@ Android imports) and must stay that way, so they run in JVM tests.
 - Audio: 16-bit LE mono PCM, default 48 kHz, demodulated audio only — the
   IC-705 provides NO IQ over LAN.
 - GPS `23 00`: latitude, longitude (BCD degrees + minutes MM.mmmm, 01 =
-  N/E), then altitude, course, speed, UTC time. Read every ~10 s; the
+  N/E), then altitude, course, speed, UTC time; `23 00 FF` with the GPS
+  switched off. Read every ~10 s; the
   locator shows in the top bar and the LOG tab. Never put Matej's real
   position in code, tests or docs.
 

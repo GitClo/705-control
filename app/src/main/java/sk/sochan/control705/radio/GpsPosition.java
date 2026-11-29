@@ -21,8 +21,8 @@ public final class GpsPosition {
     }
 
     /**
-     * From the data after 23 00 (at least 11 bytes); null while the
-     * radio has no fix (it reports zero then).
+     * From the data after 23 00; null without a position: the radio sends
+     * a single FF with its GPS switched off, zeros are taken as no fix.
      */
     public static GpsPosition parse(byte[] b, int off, int length) {
         if (length < 11) {

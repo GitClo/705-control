@@ -36,6 +36,13 @@ public class GpsPositionTest {
     }
 
     @Test
+    public void gpsSwitchedOffIsNoPosition() {
+        // Measured: 23 00 FF
+        byte[] off = Hex.parse("ff");
+        assertNull(GpsPosition.parse(off, 0, off.length));
+    }
+
+    @Test
     public void noFixIsNoPosition() {
         assertNull(parse("00 00 00 00 00  00 00 00 00 00 00"));
         assertNull(GpsPosition.parse(new byte[5], 0, 5));

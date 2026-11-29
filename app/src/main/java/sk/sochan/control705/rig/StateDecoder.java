@@ -76,7 +76,8 @@ final class StateDecoder {
             case Commands.SCOPE:
                 return scope(f, s, recent);
             case Commands.GPS:
-                if (f.sub() == Commands.GPS_POSITION && n >= 13) {
+                if (f.sub() == Commands.GPS_POSITION) {
+                    // GPS switched off: the radio answers 23 00 FF; parse() gives null for that too
                     s.position = GpsPosition.parse(f.bytes(), f.offset(2), n - 2);
                 }
                 return true;

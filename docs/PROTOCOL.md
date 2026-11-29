@@ -286,8 +286,9 @@ in center mode f1 is the centre and f2 the half span.
   (read as 0227.6 m, last byte presumably the sign; not used), course
   `03 28` (328°), speed `00 00 29` (2.9 km/h, GPS noise at rest), UTC
   date and time `20 26 11 29 15 23 46`. The app uses only latitude and
-  longitude (Maidenhead locator). Without a fix the app expects zeros or
-  FA; not measured yet.
+  longitude (Maidenhead locator). GPS switched off in the radio: the
+  answer is `23 00 FF` (measured); the app then shows no locator. Zeros
+  are taken as no fix (not measured).
 - **LAN audio level** (FM, measured 2026-11-29): with the squelch closed
   the radio sends exact zeros. Not changed by the AF gain (`14 01`; 0 %
   still gives full LAN audio). Received speech came at about -48 dBFS
