@@ -46,6 +46,11 @@ android {
     }
 }
 
+// The APK says what it is: 705-Control-1.0-arm64-release.apk (only arm64 native code is packaged)
+base {
+    archivesName = "705-Control-${android.defaultConfig.versionName}-arm64"
+}
+
 dependencies {
     // Voice detection (Silero VAD model); MIT. Tests use the desktop build of the same Java API.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
