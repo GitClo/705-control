@@ -136,10 +136,10 @@ Android imports) and must stay that way, so they run in JVM tests.
 - Debug and release builds are signed with different keys: switching
   between them on the phone needs an uninstall.
 - Release signing reads env: `KEYSTORE`, `KEY_ALIAS` (default `matej`),
-  `KEY_PASS`. No release key exists yet (2026-11-29): Matej creates one
-  (PKCS12) before the first GitHub release; it lives OUTSIDE the repo with
-  its password. Never commit it, never print the password. All GitHub
-  releases must use the same key, or testers can't update.
+  `KEY_PASS`. Release key: `~/.keys/705-control-upload-key.jks` (PKCS12,
+  alias `matej`, created 2026-11-29), OUTSIDE the repo. Never commit it,
+  never print or ask for the password: Matej runs the release build. All
+  GitHub releases must use this key, or testers can't update.
 - The version is `versionName` / `versionCode` in `app/build.gradle.kts`;
   code reads it as `BuildConfig.VERSION_NAME`.
 - Code is Java 8 style with anonymous classes (no lambdas), as it started
