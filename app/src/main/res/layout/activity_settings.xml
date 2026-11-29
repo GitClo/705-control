@@ -207,6 +207,13 @@
                 android:text="@string/test_open" />
 
             <Button
+                android:id="@+id/licenses"
+                style="@style/OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_marginTop="8dp"
+                android:text="@string/licenses" />
+
+            <Button
                 android:id="@+id/onboarding"
                 style="@style/OutlinedButton"
                 android:layout_width="match_parent"

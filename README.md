@@ -117,3 +117,10 @@ to its address.
 `adb logcat -s 705/link 705/control 705/civ 705/rig 705/audio 705/service 705/voice 705/wavelog`,
 or the Diagnostics screen in the app (Settings › Diagnostics). Settings ›
 Guided radio test walks through the radio's behaviour and saves a log.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE): free for personal, amateur radio,
+research and other noncommercial use; commercial use needs the author's
+permission. Third-party components and their licenses:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

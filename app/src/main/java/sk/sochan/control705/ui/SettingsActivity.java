@@ -1,16 +1,22 @@
 package sk.sochan.control705.ui;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -107,6 +113,12 @@ public class SettingsActivity extends Activity {
                 BatteryExemption.ask(SettingsActivity.this);
             }
         });
+        findViewById(R.id.licenses).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showLicenses();
+            }
+        });
         openOnClick(R.id.diagnostics, DiagnosticsActivity.class, false);
         openOnClick(R.id.radio_test, RadioTestActivity.class, false);
         openOnClick(R.id.onboarding, OnboardingActivity.class, true);
@@ -140,6 +152,36 @@ public class SettingsActivity extends Activity {
 
     private WavelogClient.Station chosenStation() {
         return stations.get(wavelogStation.getSelectedItemPosition());
+    }
+
+    /** The licenses of what the app includes (ONNX Runtime, Silero VAD, icons), from the assets. */
+    private void showLicenses() {
+        String text;
+        try (InputStream in = getAssets().open("third_party_notices.txt")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            for (int n; (n = in.read(buf)) > 0; ) {
+                out.write(buf, 0, n);
+            }
+            text = out.toString("UTF-8");
+        } catch (IOException e) {
+            text = e.toString();
+        }
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(11);
+        view.setTypeface(Typeface.MONOSPACE);
+        view.setTextColor(getColor(R.color.text_label));
+        view.setTextIsSelectable(true);
+        int p = Ui.dpi(this, 20);
+        view.setPadding(p, p, p, p);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(view);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.licenses)
+                .setView(scroll)
+                .setPositiveButton(R.string.ok, null)
+                .show();
     }
 
     /** Tries the address and key as typed, before saving, and loads the station locations. */

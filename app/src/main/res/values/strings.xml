@@ -186,6 +186,8 @@
     <string name="wavelog_ok">Wavelog %1$s answers, the key works. Station locations: %2$d.</string>
     <string name="wavelog_failed">Test failed: %1$s</string>
     <string name="wavelog_help">Live QSO sends the frequency, mode and power when they change, like WaveLogGate. QSOs are logged from the LOG tab. Create the key in Wavelog under Account › API keys with read and write rights.</string>
+    <string name="licenses">Open source licenses</string>
+
     <!-- Frequency entry -->
     <string name="frequency_title">Frequency</string>
     <string name="frequency_now">Now</string>

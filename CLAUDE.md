@@ -160,7 +160,11 @@ Android imports) and must stay that way, so they run in JVM tests.
   translated from wfweb. Reading wfweb/wfview/kappanhang/Icom docs for
   protocol FACTS is fine; writing new code from them is
   fine; copying or line-by-line translating their code is not.
-- The license is the author's decision; don't change `LICENSE` unasked.
+- License: PolyForm Noncommercial 1.0.0 (`LICENSE`, with the Required
+  Notice line). Third-party licenses: `THIRD_PARTY_NOTICES.md` and the
+  full texts in `app/src/main/assets/third_party_notices.txt` (shown in
+  Settings › Open source licenses); update both when adding a dependency
+  or borrowed asset.
 - Avoid "Icom"/"IC-705" in app name or icon (trademark); "for IC-705" in
   descriptions is fine.
 
