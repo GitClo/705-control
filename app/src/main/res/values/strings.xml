@@ -18,7 +18,7 @@
     <string name="power">Radio</string>
     <string name="ok">OK</string>
     <string name="not_configured">Enter the radio\'s IP address, user name and password in Settings first.</string>
-    <string name="disconnected_hint">The phone must be on the same Wi-Fi as the radio, or on the radio\'s own access point.</string>
+    <string name="disconnected_hint">The phone must reach the radio: on the same Wi-Fi, on the radio\'s own access point, or from elsewhere over the network.</string>
     <string name="waiting_for_radio">Waiting for the radio to answer…</string>
     <string name="radio_is_off">The radio is switched off (standby).</string>
     <string name="power_on">Switch on</string>
@@ -50,9 +50,9 @@
     <string name="menu_diagnostics">Diagnostics</string>
 
     <!-- Link -->
-    <string name="waiting_wifi">Waiting for Wi-Fi…</string>
-    <string name="wifi_unavailable">The phone is not connected to Wi-Fi.</string>
-    <string name="wifi_lost">Wi-Fi connection lost</string>
+    <string name="waiting_network">Waiting for a network…</string>
+    <string name="network_unavailable">The phone has no network connection.</string>
+    <string name="network_lost">Network connection lost</string>
     <string name="radio_not_listening">The radio ignores commands, logging in again</string>
     <string name="reconnecting">Reconnecting (%1$d)… %2$s</string>
     <string name="disconnected">Disconnected</string>
@@ -60,7 +60,7 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="section_radio">Radio</string>
-    <string name="wifi_help">Connect the phone to Wi-Fi as usual in Android: either the network the radio is on (e.g. your home Wi-Fi) or the radio\'s own access point. The app uses Wi-Fi even when it has no internet.</string>
+    <string name="wifi_help">Connect the phone to Wi-Fi as usual in Android: either the network the radio is on (e.g. your home Wi-Fi) or the radio\'s own access point. The app uses that Wi-Fi even when it has no internet. From elsewhere (VPN, port forwarding) the phone\'s usual network is used; forward all three of the radio\'s UDP ports (control, serial, audio; 50001–50003 by default).</string>
     <string name="radio_host">Radio IP address</string>
     <string name="radio_host_example" translatable="false">192.168.1.50</string>
     <string name="radio_host_hint">Radio access point: 192.168.59.1</string>

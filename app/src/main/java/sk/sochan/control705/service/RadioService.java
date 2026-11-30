@@ -31,9 +31,9 @@ import sk.sochan.control705.vad.VoiceDetector;
 
 /**
  * Keeps the connection to the radio alive with the screen off: a foreground
- * service with Wi-Fi and wake locks. Uses the phone's current Wi-Fi (home
- * network or the radio's access point) and reconnects by itself when the
- * link drops (radio rebooting, Wi-Fi gone). Also owns what works on the
+ * service with Wi-Fi and wake locks. Reaches the radio over the network
+ * RadioNetwork picks (its Wi-Fi, or a VPN from elsewhere) and reconnects
+ * by itself when the link drops (radio rebooting, network gone). Also owns what works on the
  * receive audio and the radio's state in the background: recording, voice
  * detection and the Wavelog link.
  */
@@ -77,7 +77,7 @@ public class RadioService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private Client client;
 
-    private WifiNetwork wifi;
+    private RadioNetwork radioNetwork;
     private KeepAwake keepAwake;
     private StatusNotification notification;
 
@@ -129,22 +129,6 @@ public class RadioService extends Service {
                         }
                     }
                 });
-            }
-        });
-        wifi = new WifiNetwork(this, main, new WifiNetwork.Listener() {
-            @Override
-            public void onAvailable(Network n) {
-                networkAvailable(n);
-            }
-
-            @Override
-            public void onLost(Network n) {
-                networkLost(n);
-            }
-
-            @Override
-            public void onUnavailable() {
-                fail(getString(R.string.wifi_unavailable));
             }
         });
     }
@@ -329,9 +313,26 @@ public class RadioService extends Service {
         }
         wanted = true;
         reconnects = 0;
-        setLinkState(CONNECTING, getString(R.string.waiting_wifi), false);
+        setLinkState(CONNECTING, getString(R.string.waiting_network), false);
         keepAwake.acquire();
-        wifi.request();
+        // Made anew each time: the choice depends on the radio's address
+        radioNetwork = new RadioNetwork(this, main, new AppSettings(this).radioHost(),
+                new RadioNetwork.Listener() {
+                    @Override
+                    public void onNetwork(Network n) {
+                        if (n != null) {
+                            networkAvailable(n);
+                        } else {
+                            networkLost();
+                        }
+                    }
+
+                    @Override
+                    public void onUnavailable() {
+                        fail(getString(R.string.network_unavailable));
+                    }
+                });
+        radioNetwork.request();
     }
 
     public void disconnect() {
@@ -345,23 +346,23 @@ public class RadioService extends Service {
         if (!wanted || n.equals(network) && session != null) {
             return;
         }
-        DiagLog.i(TAG, "using Wi-Fi network " + n);
+        DiagLog.i(TAG, "using " + radioNetwork.describe(n));
         network = n;
         main.removeCallbacks(reconnect);
         closeSession(false);
         startSession(n);
     }
 
-    private void networkLost(Network n) {
-        if (!n.equals(network)) {
+    private void networkLost() {
+        if (network == null) {
             return;
         }
-        DiagLog.i(TAG, "Wi-Fi lost");
+        DiagLog.i(TAG, "network lost");
         closeSession(false);
         network = null;
         if (wanted) {
-            // Still registered: networkAvailable() comes again when Wi-Fi is back
-            setLinkState(CONNECTING, getString(R.string.wifi_lost), true);
+            // Still registered: networkAvailable() comes again when a network is back
+            setLinkState(CONNECTING, getString(R.string.network_lost), true);
         }
     }
 
@@ -369,7 +370,7 @@ public class RadioService extends Service {
         final RadioSession[] self = new RadioSession[1];
         ConnectionSettings settings = new AppSettings(this).connection();
         voice.start(voiceModel(), settings.sampleRate);
-        RadioSession s = new RadioSession(settings, WifiNetwork.binderFor(n), new RadioSession.RxTap() {
+        RadioSession s = new RadioSession(settings, RadioNetwork.binderFor(n), new RadioSession.RxTap() {
                     @Override
                     public void onRxAudio(byte[] pcm) {
                         recorder.write(pcm);
@@ -545,11 +546,12 @@ public class RadioService extends Service {
 
     /**
      * Closes the session in the background (logging out waits for the
-     * network). With releaseWifi the Wi-Fi request goes only after the
+     * network). With releaseNetwork the network request goes only after the
      * logout went out on it.
      */
-    private Thread closeSession(final boolean releaseWifi) {
+    private Thread closeSession(final boolean releaseNetwork) {
         final RadioSession s = session;
+        final RadioNetwork n = releaseNetwork ? radioNetwork : null;
         session = null;
         wavelog.stop();
         Thread t = new Thread(new Runnable() {
@@ -558,8 +560,8 @@ public class RadioService extends Service {
                 if (s != null) {
                     s.close();
                 }
-                if (releaseWifi) {
-                    wifi.release();
+                if (n != null) {
+                    n.release();
                 }
             }
         }, "radio-close");

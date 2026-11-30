@@ -41,7 +41,10 @@ Download the APK from the
 from the browser or file manager when Android asks).
 
 - Android 10 or newer, 64-bit ARM phone (practically every phone since 2019)
-- The phone on the same Wi-Fi as the radio, or on the radio's own access point
+- A network path from the phone to the radio: the same Wi-Fi, the radio's own
+  access point, or from anywhere else (VPN, port forwarding). The radio uses
+  three UDP ports, set in WLAN Set › Remote Settings: control, serial (CI-V)
+  and audio, 50001–50003 by default
 
 ## Radio setup
 

@@ -40,7 +40,7 @@ import sk.sochan.control705.civ.CivFrame;
 import sk.sochan.control705.civ.Hex;
 import sk.sochan.control705.lan.SocketBinder;
 import sk.sochan.control705.service.RadioService;
-import sk.sochan.control705.service.WifiNetwork;
+import sk.sochan.control705.service.RadioNetwork;
 import sk.sochan.control705.ui.Ui;
 
 /**
@@ -142,7 +142,7 @@ public class RadioTestActivity extends Activity {
     private final ArrayDeque<String> uiLines = new ArrayDeque<>();
     private boolean uiPending;
 
-    private WifiNetwork wifi;
+    private RadioNetwork radioNetwork;
     private volatile Network network;
     private RadioService service;
     private RadioTestSession session;
@@ -225,25 +225,18 @@ public class RadioTestActivity extends Activity {
         });
 
         bindService(new Intent(this, RadioService.class), connection, 0);
-        wifi = new WifiNetwork(this, main, new WifiNetwork.Listener() {
-            @Override
-            public void onAvailable(Network n) {
-                network = n;
-            }
+        radioNetwork = new RadioNetwork(this, main, new AppSettings(this).radioHost(),
+                new RadioNetwork.Listener() {
+                    @Override
+                    public void onNetwork(Network n) {
+                        network = n;
+                    }
 
-            @Override
-            public void onLost(Network n) {
-                if (n.equals(network)) {
-                    network = null;
-                }
-            }
-
-            @Override
-            public void onUnavailable() {
-                network = null;
-            }
-        });
-        wifi.request();
+                    @Override
+                    public void onUnavailable() {
+                    }
+                });
+        radioNetwork.request();
         showStep();
     }
 
@@ -262,7 +255,7 @@ public class RadioTestActivity extends Activity {
                 }
             }).start();
         }
-        wifi.release();
+        radioNetwork.release();
         unbindService(connection);
         super.onDestroy();
     }
@@ -420,7 +413,7 @@ public class RadioTestActivity extends Activity {
             session.stop();
         }
         Network n = network;
-        SocketBinder binder = n != null ? WifiNetwork.binderFor(n) : null;
+        SocketBinder binder = n != null ? RadioNetwork.binderFor(n) : null;
         session = new RadioTestSession(new AppSettings(this).connection(), binder, new RadioTestSession.Output() {
             @Override
             public void line(String line) {
@@ -432,9 +425,9 @@ public class RadioTestActivity extends Activity {
         s.log("info", "phone " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
                 + " (API " + Build.VERSION.SDK_INT + ")");
         s.log("info", "time " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(new Date()));
-        s.log("info", "Wi-Fi network " + (network != null ? network : "none"));
+        s.log("info", "network " + (network != null ? radioNetwork.describe(network) : "none"));
         if (network == null) {
-            s.log("error", "no Wi-Fi network");
+            s.log("error", "no network");
             return;
         }
         s.connect();

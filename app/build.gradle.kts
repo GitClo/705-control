@@ -10,8 +10,8 @@ android {
         applicationId = "sk.sochan.control705"
         minSdk = 29
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.0.1"
+        versionCode = 13
+        versionName = "1.0.2"
         // ONNX Runtime's native library is ~36 MB per ABI; 64-bit ARM covers current phones
         ndk {
             abiFilters += "arm64-v8a"

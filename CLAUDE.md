@@ -34,7 +34,8 @@ app/src/main/java/sk/sochan/control705/
               Poller, StateDecoder, ScopeAssembler, Scanner (software scan:
               squelch 15 01 per channel, hold, voice-only skips)
   service/    RadioService (foreground, reconnect), RadioSession (link+rig+audio),
-              WavelogLink (Live QSO + QSO logging, own thread), WifiNetwork,
+              WavelogLink (Live QSO + QSO logging, own thread), RadioNetwork
+              (radio's Wi-Fi subnet, else the default network: VPN, mobile),
               KeepAwake, StatusNotification
   audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)
   ui/         MainActivity, FrequencyActivity (own keypad, FrequencyInput),
