@@ -192,6 +192,8 @@
     <string name="frequency_title">Frequency</string>
     <string name="frequency_now">Now</string>
     <string name="frequency_tunes_to">Tunes to %1$s</string>
+    <string name="offset_title">Duplex offset</string>
+    <string name="offset_is">Offset %1$s</string>
     <string name="backspace">Delete</string>
     <string name="mhz" translatable="false">MHz</string>
     <string name="khz" translatable="false">kHz</string>

@@ -1,6 +1,8 @@
 package sk.sochan.control705.ui.panels;
 
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -10,20 +12,25 @@ import android.widget.Toast;
 import java.util.Locale;
 
 import sk.sochan.control705.radio.Band;
+import sk.sochan.control705.radio.Commands;
+import sk.sochan.control705.radio.Ctcss;
+import sk.sochan.control705.radio.Function;
 import sk.sochan.control705.radio.Region;
 import sk.sochan.control705.rig.Rig;
 import sk.sochan.control705.rig.RigState;
 import sk.sochan.control705.ui.Controls;
 import sk.sochan.control705.ui.Ui;
 
-/** Software scan, bands, VFO A/B, split and duplex, tuning step. */
+/** Software scan, bands, VFO A/B and split, repeater (duplex, offset, tone), tuning step. */
 public final class BandPanel extends Panel {
 
-    /** The main screen keeps the tuning step. */
+    /** The main screen keeps the tuning step and types the offset on its keypad. */
     public interface StepHost extends Host {
         int step();
 
         void setStep(int hz);
+
+        void enterDuplexOffset(long nowHz);
     }
 
     public static final int[] STEPS = {1, 10, 50, 100, 500, 1000, 2500, 5000, 9000, 10000, 12500, 25000};
@@ -40,6 +47,10 @@ public final class BandPanel extends Panel {
     private final Controls.Keys bands;
     private final Controls.Keys split;
     private final Controls.Keys duplex;
+    private final Button offset;
+    private final Controls.Keys toneMode;
+    private final Button tone;
+    private int toneIndex = -1;
     private final Controls.Keys steps;
     private boolean voiceOnly;
     private Band[] bandList = Band.forRegion(Region.ONE);
@@ -133,8 +144,7 @@ public final class BandPanel extends Panel {
                 }
             }
         });
-        LinearLayout duplexRow = Controls.row(vfoCard);
-        split = Controls.switches(duplexRow, 1, new String[]{"SPLIT"}, new Controls.OnChip() {
+        split = Controls.switches(vfoCard, 1, new String[]{"SPLIT"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -143,7 +153,9 @@ public final class BandPanel extends Panel {
                 }
             }
         });
-        duplex = Controls.keys(duplexRow, 3, new String[]{"SIMPLEX", "DUP−", "DUP+"}, new Controls.OnChip() {
+
+        LinearLayout repeaterCard = Controls.card(view, "Repeater");
+        duplex = Controls.keys(repeaterCard, 3, new String[]{"SIMPLEX", "DUP−", "DUP+"}, new Controls.OnChip() {
             @Override
             public void onChip(int i) {
                 Rig r = host.rig();
@@ -152,6 +164,33 @@ public final class BandPanel extends Panel {
                 }
             }
         });
+        offset = Controls.button(repeaterCard, "Offset", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Rig r = host.rig();
+                if (r != null) {
+                    host.enterDuplexOffset(Math.max(0, r.snapshot().duplexOffset));
+                }
+            }
+        });
+        toneMode = Controls.keys(repeaterCard, 3, new String[]{"NO TONE", "TONE", "TSQL"}, new Controls.OnChip() {
+            @Override
+            public void onChip(int i) {
+                Rig r = host.rig();
+                if (r != null) {
+                    r.setFunction(Function.TONE_SQUELCH, i);
+                }
+            }
+        });
+        // A list, not a slider: 50 close values are hard to hit with a finger
+        tone = Controls.button(repeaterCard, "Tone", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                chooseTone();
+            }
+        });
+        Controls.hint(repeaterCard, "TONE sends the tone the repeater needs; TSQL also keeps your squelch "
+                + "closed to stations without it.");
 
         LinearLayout stepCard = Controls.card(view, "Tuning step");
         String[] stepNames = new String[STEPS.length];
@@ -165,6 +204,28 @@ public final class BandPanel extends Panel {
             }
         });
         showStep(host.step());
+    }
+
+    private void chooseTone() {
+        String[] names = new String[Ctcss.TONES.length];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = Ctcss.name(Ctcss.TONES[i]);
+        }
+        new AlertDialog.Builder(context)
+                .setTitle("Tone")
+                .setSingleChoiceItems(names, toneIndex, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int i) {
+                        Rig r = host.rig();
+                        if (r != null) {
+                            // One tone for both: the radio keeps TONE's and TSQL's apart, repeaters want the same
+                            r.setTone(Commands.REPEATER_TONE, Ctcss.TONES[i]);
+                            r.setTone(Commands.TSQL_TONE, Ctcss.TONES[i]);
+                        }
+                        d.dismiss();
+                    }
+                })
+                .show();
     }
 
     /** Channel step of a scan: the tuning step, or 12.5 kHz if that is too fine for channels. */
@@ -197,6 +258,13 @@ public final class BandPanel extends Panel {
         bands.select(band);
         split.setChecked(0, s.split);
         duplex.select(s.split ? -1 : s.duplex);
+        offset.setText(s.duplexOffset >= 0
+                ? String.format(Locale.US, "Offset %.3f MHz", s.duplexOffset / 1e6) : "Offset");
+        int mode = s.function(Function.TONE_SQUELCH);
+        toneMode.select(mode <= 2 ? mode : -1); // DTCS variants: none of these
+        int t = mode == 2 ? s.tsqlTone : s.repeaterTone;
+        toneIndex = t > 0 ? Ctcss.index(t) : -1;
+        tone.setText(t > 0 ? "Tone " + Ctcss.name(t) : "Tone");
         Controls.showRunning(scanButton, s.scanning, START_SCAN, STOP_SCAN);
         scanStatus.setText(scanStatus(s, band));
     }

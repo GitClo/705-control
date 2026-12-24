@@ -214,19 +214,24 @@ Encodings:
 | 05        | set frequency                                    |
 | 06        | set mode + filter                                |
 | 07 00/01  | VFO A / B; 07 A0 A=B; 07 B0 swap                 |
+| 07 / 08   | 07 alone: VFO mode; 08 alone: memory mode; 08 A0 gg gg: memory group (0100 = call channels); 08 cc cc: channel |
+| 0C / 0D   | duplex offset (read / set)                       |
 | 0F        | split / duplex (00 off, 01 split, 10/11/12 simplex/DUP−/DUP+) |
 | 11        | attenuator (00 / 20 dB)                          |
 | 14 xx     | levels: 01 AF, 02 RF, 03 SQL, 06 NR, 07/08 PBT, 0A RF power, 0B mic, 0C key speed, 0D notch, 0E comp, 12 NB, 15 monitor, 16 VOX |
 | 15 xx     | meters: 01 squelch open, 02 S, 07 overflow, 11 Po, 12 SWR, 13 ALC, 14 COMP, 15 Vd, 16 Id |
-| 16 xx     | functions: 02 preamp, 12 AGC, 22 NB, 40 NR, 41 auto notch, 44 COMP, 45 monitor, 46 VOX, 47 break-in, 48 manual notch, 50 dial lock |
+| 16 xx     | functions: 02 preamp, 12 AGC, 22 NB, 40 NR, 41 auto notch, 44 COMP, 45 monitor, 46 VOX, 47 break-in, 48 manual notch, 50 dial lock, 5D tone squelch function |
 | 17        | send CW text (up to 30 chars); 17 FF stops       |
 | 18 00/01  | power off / on                                   |
 | 19 00     | transceiver ID                                   |
 | 1A 01     | band stacking register (band, register 01 = latest) |
 | 1A 03     | filter width index                               |
+| 1A 00     | memory contents: group gg gg, channel cc cc, then the record |
 | 1A 06     | data mode + filter                               |
+| 1B 00/01  | repeater tone / TSQL tone frequency              |
 | 1C 00     | PTT                                              |
 | 1C 01     | antenna tuner (AH-705)                           |
+| 1C 03     | transmit frequency (read)                        |
 | 21 00/01  | RIT                                              |
 | 23 00     | GPS position (the radio's own GPS)               |
 | 25 00/01  | frequency of the selected / other VFO            |
@@ -289,6 +294,23 @@ in center mode f1 is the centre and f2 the half span.
   longitude (Maidenhead locator). GPS switched off in the radio: the
   answer is `23 00 FF` (measured); the app then shows no locator. Zeros
   are taken as no fix (not measured).
+- **Repeater: offset and tone** (measured 2026-12-24, FM 145.5 MHz):
+  `0C` answers 3 bytes BCD in 100 Hz, least significant first
+  (`00 60 07` = 7.6 MHz; `00 06 00` = 60 kHz); `0D` takes the same.
+  With 7.6 MHz and DUP− `1C 03` read 137.900 MHz, with DUP+ 153.100 MHz.
+  Tones `1B 00` (TONE) and `1B 01` (TSQL) are 3 bytes BCD in tenths of a
+  Hz, most significant first (`00 08 85` = 88.5 Hz, `00 07 70` = 77.0 Hz);
+  the radio keeps the two apart, the app sets both. `16 5D`: 00 off,
+  01 TONE, 02 TSQL (DTCS variants above, not used); setting it switches
+  `16 42` (tone) and `16 43` (TSQL) along. Set in call channel mode, the
+  call channel's stored record (`1A 00 01 00 00 00`) did not change.
+- **Memory and call channels** (measured 2026-12-24): `08` alone selects
+  memory mode (the frequency then reads `FF` on an empty channel), `07`
+  alone VFO mode. `08 A0 01 00` + `08 00 00` selects call channel 144 C1.
+  In call channel mode `25 00` and `25 01` both read the channel's
+  frequency. `1A 00 01 00 00 00` read C1: 145.500 MHz FM, name "FM Call
+  CH"; empty memories answer `1A 00 gg gg cc cc FF`. There is no read
+  for "which mode is on" found yet.
 - **LAN audio level** (FM, measured 2026-11-29): with the squelch closed
   the radio sends exact zeros. Not changed by the AF gain (`14 01`; 0 %
   still gives full LAN audio). Received speech came at about -48 dBFS

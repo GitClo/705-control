@@ -41,6 +41,8 @@ import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
 import sk.sochan.control705.app.CrashReports;
 import sk.sochan.control705.logbook.Qso;
+import sk.sochan.control705.radio.Ctcss;
+import sk.sochan.control705.radio.Function;
 import sk.sochan.control705.radio.Mode;
 import sk.sochan.control705.rig.Rig;
 import sk.sochan.control705.rig.RigState;
@@ -66,6 +68,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     private static final int REQ_PERMISSIONS = 1;
     private static final int REQ_ONBOARDING = 2;
     private static final int REQ_FREQUENCY = 3;
+    private static final int REQ_DUPLEX_OFFSET = 4;
 
     private RadioService service;
     private AppSettings settings;
@@ -179,6 +182,13 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
                 r.setFrequency(hz);
             }
         }
+        if (requestCode == REQ_DUPLEX_OFFSET && resultCode == RESULT_OK) {
+            long hz = FrequencyActivity.result(data);
+            Rig r = rig();
+            if (hz > 0 && r != null) {
+                r.setDuplexOffset(hz);
+            }
+        }
         if (requestCode == REQ_ONBOARDING && resultCode == RESULT_OK) {
             if (service != null) {
                 connect();
@@ -236,6 +246,11 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         settings.setTuningStep(hz);
         stepButton.setText(Ui.formatStep(hz));
         bandPanel.showStep(hz);
+    }
+
+    @Override
+    public void enterDuplexOffset(long nowHz) {
+        startActivityForResult(FrequencyActivity.offsetIntent(this, nowHz), REQ_DUPLEX_OFFSET);
     }
 
     @Override
@@ -695,6 +710,11 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         }
         modeLabel.setText(mode);
         String other = s.otherFrequency > 0 ? "B " + Ui.formatFreq(s.otherFrequency) : "";
+        int toneMode = s.function(Function.TONE_SQUELCH);
+        if (toneMode == 1 || toneMode == 2) {
+            other = (toneMode == 1 ? "T " : "TSQL ") + Ctcss.name(toneMode == 1 ? s.repeaterTone : s.tsqlTone)
+                    + "  " + other;
+        }
         if (s.split) {
             other = "SPLIT  " + other;
         } else if (s.duplex == 1) {

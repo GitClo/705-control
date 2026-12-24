@@ -9,17 +9,21 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import java.util.Locale;
+
 import sk.sochan.control705.R;
 import sk.sochan.control705.app.AppSettings;
 
 /**
  * Typing a frequency on a keypad of our own instead of the Android
- * keyboard. Returns the frequency in Hz; the caller tunes the radio.
+ * keyboard: where to tune, or a repeater's duplex offset. Returns it in
+ * Hz; the caller sets it on the radio.
  */
 public class FrequencyActivity extends Activity {
 
     private static final String EXTRA_NOW = "now";
     private static final String EXTRA_HZ = "hz";
+    private static final String EXTRA_OFFSET = "offset";
 
     private final FrequencyInput input = new FrequencyInput();
     private AppSettings settings;
@@ -29,10 +33,16 @@ public class FrequencyActivity extends Activity {
     private View mhz;
     private View khz;
     private View done;
+    private boolean offset;
 
     /** For startActivityForResult; nowHz is shown for reference. */
     public static Intent intent(Context c, long nowHz) {
         return new Intent(c, FrequencyActivity.class).putExtra(EXTRA_NOW, nowHz);
+    }
+
+    /** The same keypad for a duplex offset. */
+    public static Intent offsetIntent(Context c, long nowHz) {
+        return intent(c, nowHz).putExtra(EXTRA_OFFSET, true);
     }
 
     /** The typed frequency from the result, 0 if none. */
@@ -45,7 +55,8 @@ public class FrequencyActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_frequency);
         Ui.edgeToEdge(this, findViewById(R.id.root));
-        Ui.topBar(this, R.string.frequency_title);
+        offset = getIntent().getBooleanExtra(EXTRA_OFFSET, false);
+        Ui.topBar(this, offset ? R.string.offset_title : R.string.frequency_title);
         settings = new AppSettings(this);
         input.setKhz(settings.frequencyInKhz());
 
@@ -56,7 +67,7 @@ public class FrequencyActivity extends Activity {
         khz = findViewById(R.id.khz);
         done = findViewById(R.id.done);
         long now = getIntent().getLongExtra(EXTRA_NOW, 0);
-        ((TextView) findViewById(R.id.now)).setText(now > 0 ? Ui.formatFreq(now) : "–");
+        ((TextView) findViewById(R.id.now)).setText(now > 0 ? format(now) : "–");
 
         ViewGroup pad = findViewById(R.id.pad);
         for (int i = 0; i < pad.getChildCount(); i++) {
@@ -123,6 +134,11 @@ public class FrequencyActivity extends Activity {
         });
     }
 
+    /** A frequency as on the radio's display; an offset in MHz, as repeater lists give it. */
+    private String format(long hz) {
+        return offset ? String.format(Locale.US, "%.3f MHz", hz / 1e6) : Ui.formatFreq(hz);
+    }
+
     private void show() {
         String text = input.text();
         entry.setText(text.isEmpty() ? "0" : text);
@@ -131,7 +147,8 @@ public class FrequencyActivity extends Activity {
         mhz.setActivated(!input.khz());
         khz.setActivated(input.khz());
         long hz = input.hz();
-        preview.setText(hz > 0 ? getString(R.string.frequency_tunes_to, Ui.formatFreq(hz)) : "");
+        preview.setText(hz > 0 ? getString(offset ? R.string.offset_is : R.string.frequency_tunes_to,
+                format(hz)) : "");
         done.setEnabled(hz > 0);
         done.setAlpha(hz > 0 ? 1f : 0.4f);
     }
