@@ -91,6 +91,8 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
 
     private int step;
     private boolean pttLatched;
+    /** The last link state the service reported, to tell a new connection from a repeat. */
+    private int linkState = -1;
     private boolean connectWhenBound;
 
     private final ServiceConnection connection = new ServiceConnection() {
@@ -581,6 +583,8 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
 
     @Override
     public void onLinkState(int state, String message, boolean error) {
+        boolean newlyConnected = state == RadioService.CONNECTED && linkState != RadioService.CONNECTED;
+        linkState = state;
         status.setLink(state, message, error);
         showRecording(); // logging out ends a recording
         if (state != RadioService.CONNECTED) {
@@ -590,7 +594,8 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
             pttLatched = false;
             pttButton.setSelected(false);
             pttButton.setActivated(false);
-        } else if (state == RadioService.CONNECTED) {
+        } else if (newlyConnected) {
+            // Not when onResume() reports the same connection again: the waterfall kept going meanwhile
             spectrum.clear();
         }
         Rig r = rig();
