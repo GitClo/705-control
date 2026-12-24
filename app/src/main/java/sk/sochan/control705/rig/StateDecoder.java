@@ -58,6 +58,21 @@ final class StateDecoder {
                     s.duplex = f.sub() == 0x11 ? 1 : f.sub() == 0x12 ? 2 : 0;
                 }
                 return true;
+            case Commands.READ_DUPLEX_OFFSET:
+                if (n >= 4 && !recent.recentlySet(Keys.DUPLEX_OFFSET)) {
+                    s.duplexOffset = Bcd.decodeLE(f.bytes(), f.offset(1), 3) * 100;
+                }
+                return true;
+            case Commands.TONE:
+                if (n >= 5 && !recent.recentlySet(Keys.tone(f.sub()))) {
+                    int tenths = (int) Bcd.decodeBE(f.bytes(), f.offset(2), 3);
+                    if (f.sub() == Commands.REPEATER_TONE) {
+                        s.repeaterTone = tenths;
+                    } else if (f.sub() == Commands.TSQL_TONE) {
+                        s.tsqlTone = tenths;
+                    }
+                }
+                return true;
             case Commands.ATTENUATOR:
                 if (n >= 2 && !recent.recentlySet(Keys.ATTENUATOR)) {
                     s.attenuator = Bcd.decodeByte(f.sub());

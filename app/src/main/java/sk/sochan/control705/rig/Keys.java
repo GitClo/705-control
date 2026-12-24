@@ -26,6 +26,11 @@ final class Keys {
     static final String BAND = "band";
     static final String CW = "cw";
     static final String GPS = "gps";
+    static final String DUPLEX_OFFSET = "duplex offset";
+
+    static String tone(int sub) {
+        return "tone " + sub;
+    }
 
     private Keys() {
     }

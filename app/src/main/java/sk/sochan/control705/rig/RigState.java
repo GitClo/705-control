@@ -33,6 +33,11 @@ public final class RigState implements Cloneable {
     public int duplex;
     /** Hz, 0 = not known */
     public int filterWidth;
+    /** Hz, -1 until the radio told us. */
+    public long duplexOffset = -1;
+    /** Tenths of a Hz (885 = 88.5 Hz), 0 until the radio told us. */
+    public int repeaterTone;
+    public int tsqlTone;
 
     // Transmit
     /** We asked for PTT. */

@@ -10,12 +10,22 @@ import java.util.List;
 
 import org.junit.Test;
 
+import sk.sochan.control705.radio.Commands;
+
 public class CivTest {
 
     @Test
     public void frequencyBcd() {
         assertArrayEquals(Hex.parse("00 40 07 14 00"), Bcd.encodeLE(14074000, 5));
         assertEquals(432600000L, Bcd.decodeLE(Hex.parse("00 00 60 32 04"), 0, 5));
+    }
+
+    @Test
+    public void repeaterBcd() {
+        // As the IC-705 took them: offset 7.6 MHz in 100 Hz, LE; tone 77.0 Hz in tenths, BE
+        assertArrayEquals(Hex.parse("0d 00 60 07"), Commands.setDuplexOffset(7600000));
+        assertArrayEquals(Hex.parse("1b 00 00 07 70"), Commands.setTone(0, 770));
+        assertEquals(2541, Bcd.decodeBE(Hex.parse("00 25 41"), 0, 3));
     }
 
     @Test

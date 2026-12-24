@@ -281,6 +281,27 @@ public final class Rig {
         set(Keys.SPLIT, Commands.setSplit(on));
     }
 
+    public synchronized void setDuplexOffset(long hz) {
+        if (isOff()) {
+            return;
+        }
+        state.duplexOffset = hz;
+        set(Keys.DUPLEX_OFFSET, Commands.setDuplexOffset(hz));
+    }
+
+    /** sub Commands.REPEATER_TONE or TSQL_TONE; tenths of a Hz. */
+    public synchronized void setTone(int sub, int tenths) {
+        if (isOff()) {
+            return;
+        }
+        if (sub == Commands.TSQL_TONE) {
+            state.tsqlTone = tenths;
+        } else {
+            state.repeaterTone = tenths;
+        }
+        set(Keys.tone(sub), Commands.setTone(sub, tenths));
+    }
+
     /** 0 simplex, 1 DUP−, 2 DUP+ */
     public synchronized void setDuplex(int duplex) {
         if (isOff()) {

@@ -15,7 +15,9 @@ public enum Function {
     /** 0 off, 1 semi, 2 full */
     BREAK_IN(0x47),
     MANUAL_NOTCH(0x48),
-    DIAL_LOCK(0x50);
+    DIAL_LOCK(0x50),
+    /** 0 off, 1 TONE, 2 TSQL; higher values are DTCS variants */
+    TONE_SQUELCH(0x5d);
 
     public final int sub;
 

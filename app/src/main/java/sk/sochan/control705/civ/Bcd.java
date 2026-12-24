@@ -33,6 +33,25 @@ public final class Bcd {
         return value;
     }
 
+    /** Two digits per byte, most significant byte first: tone frequencies (00 07 70 = 77.0 Hz). */
+    public static byte[] encodeBE(long value, int bytes) {
+        byte[] le = encodeLE(value, bytes);
+        byte[] out = new byte[bytes];
+        for (int i = 0; i < bytes; i++) {
+            out[i] = le[bytes - 1 - i];
+        }
+        return out;
+    }
+
+    public static long decodeBE(byte[] b, int off, int bytes) {
+        long value = 0;
+        for (int i = 0; i < bytes; i++) {
+            int x = b[off + i] & 0xff;
+            value = value * 100 + (x >> 4) * 10 + (x & 0x0f);
+        }
+        return value;
+    }
+
     /** A level 0..255 as four digits in two bytes: 255 → 02 55. */
     public static byte[] encodeLevel(int value) {
         int v = Math.max(0, Math.min(255, value));

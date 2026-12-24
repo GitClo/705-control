@@ -41,6 +41,19 @@ public class StateDecoderTest {
     }
 
     @Test
+    public void repeaterOffsetAndTones() {
+        // Measured 2026-12-24 after setting 7.6 MHz and 77.0 Hz; 16 5D 02 = TSQL
+        apply("fe fe e0 a4 0c 00 60 07 fd");
+        apply("fe fe e0 a4 1b 00 00 07 70 fd");
+        apply("fe fe e0 a4 1b 01 00 08 85 fd");
+        apply("fe fe e0 a4 16 5d 02 fd");
+        assertEquals(7600000L, state.duplexOffset);
+        assertEquals(770, state.repeaterTone);
+        assertEquals(885, state.tsqlTone);
+        assertEquals(2, state.function(Function.TONE_SQUELCH));
+    }
+
+    @Test
     public void transceiveBroadcasts() {
         apply("fe fe 00 a4 00 00 00 60 96 00 fd");
         apply("fe fe 00 a4 01 06 01 fd");

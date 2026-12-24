@@ -37,6 +37,7 @@ final class Poller {
         queue.read(Keys.SPLIT, Commands.read(Commands.SPLIT));
         queue.read(Keys.ATTENUATOR, Commands.read(Commands.ATTENUATOR));
         queue.read(Keys.FILTER_WIDTH, Commands.read(Commands.SETTINGS, Commands.FILTER_WIDTH));
+        readRepeater();
         readPttState();
         queue.read(Keys.TUNER, Commands.read(Commands.TX, Commands.TUNER));
         for (Function f : Function.values()) {
@@ -100,6 +101,7 @@ final class Poller {
         queue.read(Keys.ATTENUATOR, Commands.read(Commands.ATTENUATOR));
         queue.read(Keys.FILTER_WIDTH, Commands.read(Commands.SETTINGS, Commands.FILTER_WIDTH));
         readMeter(Commands.VD);
+        readRepeater();
         if (++settingsRound % GPS_ROUNDS == 0) {
             readGps();
         }
@@ -115,6 +117,12 @@ final class Poller {
 
     void readOtherFrequency() {
         queue.read(Keys.OTHER_FREQUENCY, Commands.readFrequency(true));
+    }
+
+    private void readRepeater() {
+        queue.read(Keys.DUPLEX_OFFSET, Commands.read(Commands.READ_DUPLEX_OFFSET));
+        queue.read(Keys.tone(Commands.REPEATER_TONE), Commands.read(Commands.TONE, Commands.REPEATER_TONE));
+        queue.read(Keys.tone(Commands.TSQL_TONE), Commands.read(Commands.TONE, Commands.TSQL_TONE));
     }
 
     void readPttState() {

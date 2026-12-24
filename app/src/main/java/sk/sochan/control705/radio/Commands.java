@@ -17,6 +17,9 @@ public final class Commands {
     public static final int SET_FREQUENCY = 0x05;
     public static final int SET_MODE = 0x06;
     public static final int VFO = 0x07;
+    /** Duplex offset: 0C reads, 0D sets; 3 bytes BCD in 100 Hz, least significant first. */
+    public static final int READ_DUPLEX_OFFSET = 0x0c;
+    public static final int SET_DUPLEX_OFFSET = 0x0d;
     public static final int SPLIT = 0x0f;
     public static final int ATTENUATOR = 0x11;
     public static final int LEVEL = 0x14;
@@ -26,6 +29,7 @@ public final class Commands {
     public static final int POWER = 0x18;
     public static final int TRANSCEIVER_ID = 0x19;
     public static final int SETTINGS = 0x1a;
+    public static final int TONE = 0x1b;
     public static final int TX = 0x1c;
     public static final int RIT = 0x21;
     public static final int GPS = 0x23;
@@ -37,6 +41,10 @@ public final class Commands {
     public static final int BAND_STACK = 0x01;
     public static final int FILTER_WIDTH = 0x03;
     public static final int DATA_MODE = 0x06;
+
+    // Sub commands of TONE (1B): 3 bytes BCD in tenths of a Hz, most significant first
+    public static final int REPEATER_TONE = 0x00;
+    public static final int TSQL_TONE = 0x01;
 
     // Sub commands of GPS (23)
     public static final int GPS_POSITION = 0x00;
@@ -151,6 +159,15 @@ public final class Commands {
     /** 0 simplex, 1 DUP−, 2 DUP+ */
     public static byte[] setDuplex(int duplex) {
         return Hex.bytes(SPLIT, 0x10 + duplex);
+    }
+
+    public static byte[] setDuplexOffset(long hz) {
+        return Hex.concat(Hex.bytes(SET_DUPLEX_OFFSET), Bcd.encodeLE(hz / 100, 3));
+    }
+
+    /** sub REPEATER_TONE or TSQL_TONE; tenths of a Hz, 770 = 77.0 Hz. */
+    public static byte[] setTone(int sub, int tenths) {
+        return Hex.concat(Hex.bytes(TONE, sub), Bcd.encodeBE(tenths, 3));
     }
 
     public static byte[] selectVfo(boolean b) {
