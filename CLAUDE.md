@@ -35,7 +35,8 @@ app/src/main/java/sk/sochan/control705/
               squelch 15 01 per channel, hold, voice-only skips)
   service/    RadioService (foreground, reconnect), RadioSession (link+rig+audio),
               WavelogLink (Live QSO + QSO logging, own thread), RadioNetwork
-              (radio's Wi-Fi subnet, else the default network: VPN, mobile),
+              (bound to a Wi-Fi only for the radio's own subnet; names,
+              VPN, forwarded ports go unbound via system routing),
               KeepAwake, StatusNotification
   audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)
   ui/         MainActivity, FrequencyActivity (own keypad, FrequencyInput),
@@ -128,6 +129,9 @@ Android imports) and must stay that way, so they run in JVM tests.
   minSdk 29, versionCode/versionName). Gradle wrapper 9.9.0, AGP 9.5.3
   (AGP 8.x doesn't run on Gradle 9.6+). `./gradlew test`,
   `./gradlew assembleDebug`. SDK: `ANDROID_HOME=/opt/android-sdk`.
+- Debug builds also carry x86_64 native code for the emulator (AVD
+  `test705`, API 36 x86_64; ONNX Runtime crashes under ARM translation).
+  The emulator reaches the radio through the PC's network.
 - Debug and release builds are signed with different keys: switching
   between them on the phone needs an uninstall.
 - Release signing reads env: `KEYSTORE`, `KEY_ALIAS` (default `matej`),

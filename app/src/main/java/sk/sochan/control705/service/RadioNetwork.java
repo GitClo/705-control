@@ -17,17 +17,22 @@ import java.net.InetAddress;
 import sk.sochan.control705.lan.SocketBinder;
 
 /**
- * The network the radio is reached over. A Wi-Fi whose own subnet holds the
- * radio's address wins: the radio's access point has no internet, so
- * Android keeps mobile data as the default network and our packets would
- * go there. Anywhere else the phone's default network is used, which is
- * the VPN while one is on (e.g. a tunnel home from mobile data).
+ * The network the radio is reached over. Our sockets are bound to a Wi-Fi
+ * only when the radio's address is on that Wi-Fi's own subnet and the Wi-Fi
+ * isn't the default network: the radio's access point has no internet, so
+ * Android keeps mobile data as the default and our packets would go there.
+ * Anything else (a name, a VPN, a forwarded port) is left unbound and goes
+ * the way the system routes it, like any other app. With a VPN on, binding
+ * to the Wi-Fi under it isn't even allowed (EPERM).
  */
 public final class RadioNetwork {
 
     /** On the main thread. */
     public interface Listener {
-        /** The network to use changed; null while there is none. */
+        /**
+         * The network to use changed; null while there is none. Sockets
+         * are bound to it only when bind() says so.
+         */
         void onNetwork(Network network);
 
         /** Still no network a while after request(). */
@@ -45,6 +50,7 @@ public final class RadioNetwork {
     private Network wifi;
     private Network fallback;
     private Network chosen;
+    private boolean bound;
 
     private final Runnable giveUp = new Runnable() {
         @Override
@@ -70,6 +76,7 @@ public final class RadioNetwork {
         wifi = null;
         fallback = null;
         chosen = null;
+        bound = false;
         // Without INTERNET, so the radio's access point counts too
         NetworkRequest request = new NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -119,21 +126,34 @@ public final class RadioNetwork {
                 : c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi"
                 : c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "mobile data"
                 : "other";
-        return kind + " " + n;
+        return kind + " " + n + (n.equals(chosen) && bound ? ", bound" : "");
+    }
+
+    /** For the sockets of a session on the chosen network: a Wi-Fi binder, or null to leave them unbound. */
+    public SocketBinder binder() {
+        return bound ? binderFor(chosen) : null;
     }
 
     private void choose() {
-        Network n = wifi != null && (onSubnet(wifi) || fallback == null) ? wifi : fallback;
-        if (n != null ? !n.equals(chosen) : chosen != null) {
+        boolean useWifi = wifi != null && !isVpn(fallback) && (fallback == null || onSubnet(wifi));
+        Network n = useWifi ? wifi : fallback;
+        boolean bind = useWifi && !wifi.equals(fallback);
+        if ((n != null ? !n.equals(chosen) : chosen != null) || bind != bound) {
             chosen = n;
+            bound = bind;
             listener.onNetwork(n);
         }
+    }
+
+    private boolean isVpn(Network n) {
+        NetworkCapabilities c = n != null ? connectivity.getNetworkCapabilities(n) : null;
+        return c != null && c.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
     }
 
     /** Whether the Wi-Fi has a route of its own (not the default one) to the radio's address. */
     private boolean onSubnet(Network n) {
         if (!InetAddresses.isNumericAddress(host)) {
-            return true; // a name: can't tell without a lookup, keep to Wi-Fi as before
+            return false; // a name is for the system's DNS and routing, e.g. one only the VPN knows
         }
         InetAddress radio = InetAddresses.parseNumericAddress(host);
         LinkProperties lp = connectivity.getLinkProperties(n);
@@ -190,7 +210,7 @@ public final class RadioNetwork {
         }
     }
 
-    public static SocketBinder binderFor(final Network network) {
+    private static SocketBinder binderFor(final Network network) {
         return new SocketBinder() {
             @Override
             public void bind(DatagramSocket socket) throws IOException {

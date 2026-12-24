@@ -413,7 +413,7 @@ public class RadioTestActivity extends Activity {
             session.stop();
         }
         Network n = network;
-        SocketBinder binder = n != null ? RadioNetwork.binderFor(n) : null;
+        SocketBinder binder = n != null ? radioNetwork.binder() : null;
         session = new RadioTestSession(new AppSettings(this).connection(), binder, new RadioTestSession.Output() {
             @Override
             public void line(String line) {

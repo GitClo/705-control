@@ -342,8 +342,9 @@ public class RadioService extends Service {
     // ------------------------------------------------------------------
     // Connection
 
+    /** RadioNetwork calls only on a real change (network, or whether to bind to it): start over. */
     private void networkAvailable(Network n) {
-        if (!wanted || n.equals(network) && session != null) {
+        if (!wanted) {
             return;
         }
         DiagLog.i(TAG, "using " + radioNetwork.describe(n));
@@ -370,7 +371,7 @@ public class RadioService extends Service {
         final RadioSession[] self = new RadioSession[1];
         ConnectionSettings settings = new AppSettings(this).connection();
         voice.start(voiceModel(), settings.sampleRate);
-        RadioSession s = new RadioSession(settings, RadioNetwork.binderFor(n), new RadioSession.RxTap() {
+        RadioSession s = new RadioSession(settings, radioNetwork.binder(), new RadioSession.RxTap() {
                     @Override
                     public void onRxAudio(byte[] pcm) {
                         recorder.write(pcm);
