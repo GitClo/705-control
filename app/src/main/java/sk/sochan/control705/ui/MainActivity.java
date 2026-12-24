@@ -13,6 +13,10 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.MotionEvent;
@@ -677,12 +681,17 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
 
     private void showVfo(RigState s) {
         frequency.setFrequency(s.frequency, s.transmitting);
-        String mode = "";
+        SpannableStringBuilder mode = new SpannableStringBuilder();
         if (s.mode >= 0) {
-            mode = Mode.name(s.mode) + (s.dataMode ? "-D" : "") + " · FIL" + s.filter;
+            // The mode is what the operator looks for at a glance; filter details stay small
+            mode.append(Mode.name(s.mode) + (s.dataMode ? "-D" : ""), new RelativeSizeSpan(1.6f),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            String filter = "  FIL" + s.filter;
             if (s.filterWidth > 0 && Mode.hasPassband(s.mode)) {
-                mode += String.format(Locale.US, " · %.1f kHz", s.filterWidth / 1000f);
+                filter += String.format(Locale.US, " · %.1f kHz", s.filterWidth / 1000f);
             }
+            mode.append(filter, new ForegroundColorSpan(getColor(R.color.text_label)),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         modeLabel.setText(mode);
         String other = s.otherFrequency > 0 ? "B " + Ui.formatFreq(s.otherFrequency) : "";
