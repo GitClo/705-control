@@ -29,6 +29,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // For the x86_64 emulator: ONNX Runtime crashes under its ARM translation
+            ndk {
+                abiFilters += "x86_64"
+            }
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
