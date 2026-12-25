@@ -38,6 +38,7 @@ public final class Commands {
     public static final int SCOPE = 0x27;
 
     // Sub commands of SETTINGS (1A)
+    public static final int MEMORY = 0x00;
     public static final int BAND_STACK = 0x01;
     public static final int FILTER_WIDTH = 0x03;
     public static final int DATA_MODE = 0x06;
