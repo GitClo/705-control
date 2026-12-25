@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Over the scope while disconnected -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/connect_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center"
+    android:layout_margin="12dp"
+    android:background="@drawable/bg_card"
+    android:backgroundTint="@color/raised"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <!-- Shrinks rather than pushing the button out of a short scope;
+         the full error is in the top bar too -->
+    <TextView
+        android:id="@+id/connect_message"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:textAppearance="@style/BodyMedium" />
+
+    <Button
+        android:id="@+id/btn_connect"
+        style="@style/FilledButton"
+        android:layout_marginTop="12dp"
+        android:text="@string/connect" />
+</LinearLayout>

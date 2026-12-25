@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PTT row (TUNE shows with the AH-705 tuner) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="12dp">
+
+    <Button
+        android:id="@+id/btn_tune"
+        style="@style/OutlinedButton"
+        android:layout_width="96dp"
+        android:layout_height="60dp"
+        android:layout_marginEnd="12dp"
+        android:text="@string/tune"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btn_ptt"
+        style="@style/LabelLarge"
+        android:layout_width="0dp"
+        android:layout_height="60dp"
+        android:layout_weight="1"
+        android:background="@drawable/btn_ptt"
+        android:letterSpacing="0.1"
+        android:stateListAnimator="@null"
+        android:text="@string/ptt"
+        android:textColor="@color/ptt_text"
+        android:textSize="20sp" />
+</LinearLayout>
+

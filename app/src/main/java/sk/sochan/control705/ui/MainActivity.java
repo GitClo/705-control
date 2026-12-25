@@ -11,6 +11,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -88,6 +89,8 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     private TextView vfoB;
     private FrequencyView frequency;
     private MeterView meter;
+    // Two-column layout only: Po, SWR and ALC always in view
+    private MeterView meterTx;
     private SpectrumView spectrum;
     private Button stepButton;
     private Button pttButton;
@@ -137,10 +140,29 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        Ui.edgeToEdge(this, findViewById(R.id.root));
         settings = new AppSettings(this);
         step = settings.tuningStep();
+        createPanels();
+        showLayout();
+
+        bindService(new Intent(this, RadioService.class), connection, Context.BIND_AUTO_CREATE);
+        onLinkState(RadioService.DISCONNECTED, "", false);
+        if (!settings.onboarded()) {
+            startActivityForResult(new Intent(this, OnboardingActivity.class), REQ_ONBOARDING);
+        } else {
+            requestPermissionsIfNeeded();
+            showLastCrash();
+        }
+    }
+
+    /**
+     * Inflates the phone or the two-column layout (layout-w600dp) and wires it.
+     * Runs again when a fold opens or the phone turns, as the activity handles
+     * those itself; the panels and the connection stay.
+     */
+    private void showLayout() {
+        setContentView(R.layout.activity_main);
+        Ui.edgeToEdge(this, findViewById(R.id.root));
         status = new ConnectionStatus(this);
 
         title = findViewById(R.id.title);
@@ -153,6 +175,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         vfoB = findViewById(R.id.vfo_b);
         frequency = findViewById(R.id.freq);
         meter = findViewById(R.id.meter);
+        meterTx = findViewById(R.id.meter_tx);
         spectrum = findViewById(R.id.spectrum);
         stepButton = findViewById(R.id.btn_step);
         pttButton = findViewById(R.id.btn_ptt);
@@ -172,14 +195,34 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
                 onStatusAction();
             }
         });
+    }
 
-        bindService(new Intent(this, RadioService.class), connection, Context.BIND_AUTO_CREATE);
-        onLinkState(RadioService.DISCONNECTED, "", false);
-        if (!settings.onboarded()) {
-            startActivityForResult(new Intent(this, OnboardingActivity.class), REQ_ONBOARDING);
-        } else {
-            requestPermissionsIfNeeded();
-            showLastCrash();
+    @Override
+    public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        boolean wide = config.screenWidthDp >= 600;
+        if (wide == (sheet == null)) {
+            return;
+        }
+        // A held PTT button is about to disappear under the finger
+        if (pttLatched && !settings.pttToggle()) {
+            setPtt(false);
+        }
+        closeSheet();
+        panelHolder.removeAllViews();
+        int tab = shownTab;
+        shownTab = -1;
+        showLayout();
+        if (sheet == null) {
+            selectTab(Math.max(tab, 0));
+        }
+        if (service != null) {
+            service.setClient(this);
+            updateMuteIcon();
+            showRecording();
+            VoiceDetector.Result v = service.voice();
+            onVoice(v != null && v.voice);
+            onRigChanged();
         }
     }
 
@@ -561,7 +604,7 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     // ------------------------------------------------------------------
     // Tabs
 
-    private void setupTabs() {
+    private void createPanels() {
         bandPanel = new BandPanel(this, this);
         receivePanel = new ReceivePanel(this, this);
         panels.add(new ModePanel(this, this));
@@ -573,6 +616,10 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         panels.add(new CwPanel(this, this));
         logPanel = new LogPanel(this, this);
         panels.add(logPanel);
+    }
+
+    private void setupTabs() {
+        tabs.clear();
         int[] names = {R.string.tab_mode, R.string.tab_band, R.string.tab_memory, R.string.tab_rx, R.string.tab_tx,
                 R.string.tab_scope, R.string.tab_cw, R.string.tab_log};
 
@@ -658,10 +705,12 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         for (TextView t : tabs) {
             t.setActivated(false);
         }
-        sheet.animate().translationY(sheet.getHeight()).setDuration(150).withEndAction(new Runnable() {
+        // The view, not the field: a layout swap can end the animation
+        final View closing = sheet;
+        closing.animate().translationY(closing.getHeight()).setDuration(150).withEndAction(new Runnable() {
             @Override
             public void run() {
-                sheet.setVisibility(View.GONE);
+                closing.setVisibility(View.GONE);
             }
         }).start();
         sheetScrim.setVisibility(View.GONE);
@@ -764,6 +813,9 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
             meter.setTransmit(s.po, s.swr, s.alc);
         } else {
             meter.setReceive(s.sMeter, s.overflow);
+        }
+        if (meterTx != null) {
+            meterTx.setTransmit(s.po, s.swr, s.alc);
         }
         spectrum.setVfo(s.frequency, s.mode, s.filterWidth, s.transmitting);
         txBadge.setVisibility(s.transmitting ? View.VISIBLE : View.GONE);
