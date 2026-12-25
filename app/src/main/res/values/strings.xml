@@ -31,6 +31,7 @@
     <string name="tab_mode">MODE</string>
     <string name="tab_band">BAND</string>
     <string name="tab_memory">MEM</string>
+    <string name="close_panel">Close panel</string>
     <string name="tab_rx">RX</string>
     <string name="tab_tx">TX</string>
     <string name="tab_scope">SCOPE</string>

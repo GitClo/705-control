@@ -11,6 +11,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.text.SpannableStringBuilder;
@@ -31,6 +32,8 @@ import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -91,6 +94,11 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
     private Button tuneButton;
     private FrameLayout panelHolder;
     private ScrollView panelScroll;
+    // Phone layout: the panels slide up over the scope (null in the two-column layout)
+    private View sheet;
+    private View sheetScrim;
+    private int shownTab = -1;
+    private OnBackInvokedCallback closeSheetOnBack;
     private final List<TextView> tabs = new ArrayList<>();
     private final List<Panel> panels = new ArrayList<>();
     private BandPanel bandPanel;
@@ -151,6 +159,8 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         tuneButton = findViewById(R.id.btn_tune);
         panelHolder = findViewById(R.id.panel);
         panelScroll = findViewById(R.id.panel_scroll);
+        sheet = findViewById(R.id.sheet);
+        sheetScrim = findViewById(R.id.sheet_scrim);
 
         setupTopBar();
         setupTuning();
@@ -587,16 +597,88 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
             tabRow.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             tabs.add(t);
         }
-        selectTab(0);
+        if (sheet == null) {
+            selectTab(0);
+        } else {
+            sheetScrim.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    closeSheet();
+                }
+            });
+        }
     }
 
     private void selectTab(int index) {
+        if (sheet != null && index == shownTab && sheet.getVisibility() == View.VISIBLE) {
+            closeSheet();
+            return;
+        }
         for (int i = 0; i < tabs.size(); i++) {
             tabs.get(i).setActivated(i == index);
         }
-        panelHolder.removeAllViews();
-        panelHolder.addView(panels.get(index).view());
-        panelScroll.scrollTo(0, 0);
+        if (index != shownTab) {
+            panelHolder.removeAllViews();
+            panelHolder.addView(panels.get(index).view());
+            panelScroll.scrollTo(0, 0);
+            shownTab = index;
+        }
+        if (sheet != null) {
+            openSheet();
+        }
+    }
+
+    private void openSheet() {
+        if (sheet.getVisibility() == View.VISIBLE) {
+            return;
+        }
+        // Leave a strip of the waterfall visible above it: tapping there closes the panel
+        View stage = findViewById(R.id.stage);
+        sheet.getLayoutParams().height = stage.getHeight() * 85 / 100;
+        sheet.setVisibility(View.VISIBLE);
+        sheet.setTranslationY(stage.getHeight());
+        sheet.animate().translationY(0).setDuration(180).start();
+        sheetScrim.setVisibility(View.VISIBLE);
+        if (Build.VERSION.SDK_INT >= 33) {
+            closeSheetOnBack = new OnBackInvokedCallback() {
+                @Override
+                public void onBackInvoked() {
+                    closeSheet();
+                }
+            };
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, closeSheetOnBack);
+        }
+    }
+
+    private void closeSheet() {
+        if (sheet == null || sheet.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        for (TextView t : tabs) {
+            t.setActivated(false);
+        }
+        sheet.animate().translationY(sheet.getHeight()).setDuration(150).withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                sheet.setVisibility(View.GONE);
+            }
+        }).start();
+        sheetScrim.setVisibility(View.GONE);
+        if (closeSheetOnBack != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(closeSheetOnBack);
+            closeSheetOnBack = null;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Android 10-12 only; newer versions use closeSheetOnBack
+        if (sheet != null && sheet.getVisibility() == View.VISIBLE) {
+            closeSheet();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     // ------------------------------------------------------------------

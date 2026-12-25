@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The panel sheet over the waterfall: the page colour, rounded on top, a hairline edge -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <corners android:topLeftRadius="16dp" android:topRightRadius="16dp" />
+            <solid android:color="@color/hairline" />
+        </shape>
+    </item>
+    <item android:top="1dp">
+        <shape>
+            <corners android:topLeftRadius="16dp" android:topRightRadius="16dp" />
+            <solid android:color="@color/bg" />
+        </shape>
+    </item>
+</layer-list>

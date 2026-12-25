@@ -20,4 +20,6 @@
     <color name="tx_red">#FF4B3E</color>
     <color name="rx_green">#4FD68B</color>
     <color name="fault">#FF8A80</color>
+    <!-- Dims the waterfall behind the panel sheet -->
+    <color name="scrim">#99000000</color>
 </resources>
