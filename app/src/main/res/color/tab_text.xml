@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_activated="true" android:color="@color/text" />
-    <item android:color="@color/text_label" />
+    <!-- Lighter than other labels: the tabs are read at a glance -->
+    <item android:color="#C8CCD1" />
 </selector>

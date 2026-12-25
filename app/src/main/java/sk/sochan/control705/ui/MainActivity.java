@@ -630,8 +630,8 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
             t.setText(names[i]);
             t.setGravity(Gravity.CENTER);
             t.setTextAppearance(R.style.LabelLarge);
-            t.setTextSize(13);
-            t.setLetterSpacing(0.06f);
+            t.setTextSize(14);
+            t.setLetterSpacing(0.04f);
             t.setTextColor(getColorStateList(R.color.tab_text));
             t.setBackgroundResource(R.drawable.tab);
             t.setSingleLine(true);
@@ -642,7 +642,9 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
                     selectTab(index);
                 }
             });
-            tabRow.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            // As wide as the label plus an equal share of what is left: the gaps come out even
+            tabRow.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             tabs.add(t);
         }
         if (sheet == null) {

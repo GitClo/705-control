@@ -60,7 +60,7 @@ System sans (Roboto) everywhere; numbers with tabular figures.
   White. Group separators as thin dots; the last 3 digits (Hz) at 70 % size
   and Label Grey.
 - **Readout**: 15 sp medium tabular (VFO B, slider values, S-meter value).
-- **Tab label**: 13 sp medium uppercase, `0.06em` tracking.
+- **Tab label**: 14 sp medium uppercase, `0.04em` tracking.
 - **Section label**: 11 sp medium uppercase, `0.1em` tracking, Silk Grey —
   like the printing on a front panel.
 - **Control label**: 15 sp regular, Label Grey.
@@ -85,9 +85,10 @@ System sans (Roboto) everywhere; numbers with tabular figures.
   frequency labels 11 sp on a dark 70 % plate.
 - **Tuning strip** (52 dp): step key (segmented look, shows "2.5 kHz") +
   ruler dial with amber center line.
-- **Tabs**: fixed row, all eight visible, equal width: MODE · BAND · MEM · RX ·
-  TX · SCOPE · CW · LOG. Text tabs, 48 dp tall, active = Display White text +
-  3 dp amber underline, inactive = Label Grey.
+- **Tabs**: fixed row, all eight visible: MODE · BAND · MEM · RX · TX · SCOPE ·
+  CW · LOG. Each is its label plus an equal share of the spare width, so the
+  gaps between labels are even. Text tabs 14 sp, 48 dp tall, active = Display
+  White text + 3 dp amber underline, inactive = light grey `#C8CCD1`.
 - **Panel sheet** (phone): a tab slides its panel up over the scope, Panel
   Black with 16 dp top corners, a hairline edge and a small grabber, 85 % of
   the scope's height; the rest of the scope is dimmed (60 % black). The same
