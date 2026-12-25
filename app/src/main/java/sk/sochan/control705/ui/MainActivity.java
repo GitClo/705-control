@@ -50,6 +50,7 @@ import sk.sochan.control705.service.RadioService;
 import sk.sochan.control705.ui.panels.BandPanel;
 import sk.sochan.control705.ui.panels.CwPanel;
 import sk.sochan.control705.ui.panels.LogPanel;
+import sk.sochan.control705.ui.panels.MemoryPanel;
 import sk.sochan.control705.ui.panels.ModePanel;
 import sk.sochan.control705.ui.panels.Panel;
 import sk.sochan.control705.ui.panels.ReceivePanel;
@@ -555,14 +556,15 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
         receivePanel = new ReceivePanel(this, this);
         panels.add(new ModePanel(this, this));
         panels.add(bandPanel);
+        panels.add(new MemoryPanel(this, this));
         panels.add(receivePanel);
         panels.add(new TransmitPanel(this, this));
         panels.add(new ScopePanel(this, this));
         panels.add(new CwPanel(this, this));
         logPanel = new LogPanel(this, this);
         panels.add(logPanel);
-        int[] names = {R.string.tab_mode, R.string.tab_band, R.string.tab_rx, R.string.tab_tx, R.string.tab_scope,
-                R.string.tab_cw, R.string.tab_log};
+        int[] names = {R.string.tab_mode, R.string.tab_band, R.string.tab_memory, R.string.tab_rx, R.string.tab_tx,
+                R.string.tab_scope, R.string.tab_cw, R.string.tab_log};
 
         LinearLayout tabRow = findViewById(R.id.tabs);
         for (int i = 0; i < names.length; i++) {

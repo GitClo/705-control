@@ -28,6 +28,17 @@ final class Keys {
     static final String GPS = "gps";
     static final String DUPLEX_OFFSET = "duplex offset";
 
+    static final String MEMORY_GROUP = "memory group";
+    static final String MEMORY_CHANNEL = "memory channel";
+
+    static String memory(int group, int channel) {
+        return "memory " + group + " " + channel;
+    }
+
+    static String memoryWrite(int group, int channel) {
+        return "memory write " + group + " " + channel;
+    }
+
     static String tone(int sub) {
         return "tone " + sub;
     }

@@ -17,6 +17,8 @@ public final class Commands {
     public static final int SET_FREQUENCY = 0x05;
     public static final int SET_MODE = 0x06;
     public static final int VFO = 0x07;
+    /** Alone: memory channel mode (07 alone: VFO mode). */
+    public static final int MEMORY_MODE = 0x08;
     /** Duplex offset: 0C reads, 0D sets; 3 bytes BCD in 100 Hz, least significant first. */
     public static final int READ_DUPLEX_OFFSET = 0x0c;
     public static final int SET_DUPLEX_OFFSET = 0x0d;
@@ -169,6 +171,16 @@ public final class Commands {
     /** sub REPEATER_TONE or TSQL_TONE; tenths of a Hz, 770 = 77.0 Hz. */
     public static byte[] setTone(int sub, int tenths) {
         return Hex.concat(Hex.bytes(TONE, sub), Bcd.encodeBE(tenths, 3));
+    }
+
+    /** 08 A0 gg gg; group 0100 holds the call channels. */
+    public static byte[] selectMemoryGroup(int group) {
+        return Hex.concat(Hex.bytes(MEMORY_MODE, 0xa0), Bcd.encodeBE(group, 2));
+    }
+
+    /** 08 cc cc: memory mode on this channel of the selected group. */
+    public static byte[] selectMemoryChannel(int channel) {
+        return Hex.concat(Hex.bytes(MEMORY_MODE), Bcd.encodeBE(channel, 2));
     }
 
     public static byte[] selectVfo(boolean b) {

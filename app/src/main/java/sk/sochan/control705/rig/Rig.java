@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit;
 
 import sk.sochan.control705.civ.Bcd;
 import sk.sochan.control705.civ.CivFrame;
+import sk.sochan.control705.civ.Hex;
 import sk.sochan.control705.civ.FrameSplitter;
 import sk.sochan.control705.civ.Hex;
 import sk.sochan.control705.log.DiagLog;
@@ -19,6 +20,7 @@ import sk.sochan.control705.radio.Commands;
 import sk.sochan.control705.radio.FilterWidth;
 import sk.sochan.control705.radio.Function;
 import sk.sochan.control705.radio.Level;
+import sk.sochan.control705.radio.MemoryChannel;
 
 /**
  * Controls the IC-705 over CI-V: sends commands one at a time, polls the
@@ -42,6 +44,11 @@ public final class Rig {
 
         /** One of the EVENT_ constants, for a short message to the user. */
         void onEvent(int event, String detail);
+    }
+
+    /** A memory channel read; called on the rig thread, channel null if it's empty. */
+    public interface MemoryCallback {
+        void onMemory(int group, int number, MemoryChannel channel);
     }
 
     /** Result of a diagnostics probe: the answer in hex, "FA" or "timeout". */
@@ -107,6 +114,7 @@ public final class Rig {
     private boolean notListeningReported;
     /** Reads the radio refused, logged once until it answers them again (FM refuses some every round). */
     private final Set<String> refusedReads = new HashSet<>();
+    private MemoryCallback memoryCallback;
     /** Null unless scanning. */
     private Scanner scanner;
 
@@ -326,6 +334,51 @@ public final class Rig {
         poller.readOtherFrequency();
     }
 
+    public synchronized void selectVfoMode() {
+        state.channelMode = RigState.VFO_MODE;
+        set(Keys.VFO, Hex.bytes(Commands.VFO));
+        readChannel();
+    }
+
+    /** Memory channel mode on a channel; the call channels are group MemoryChannel.CALL_GROUP. */
+    public synchronized void selectMemory(int group, int channel) {
+        state.channelMode = group == MemoryChannel.CALL_GROUP ? RigState.CALL_MODE : RigState.MEMORY_MODE;
+        state.memoryGroup = group;
+        state.memoryChannel = channel;
+        // Two sets, in this order: the group first, then the channel in it
+        set(Keys.MEMORY_GROUP, Commands.selectMemoryGroup(group));
+        set(Keys.MEMORY_CHANNEL, Commands.selectMemoryChannel(channel));
+        readChannel();
+    }
+
+    /** Reads the 100 channels of a group; the answers go to callback. */
+    public synchronized void readMemories(int group, MemoryCallback callback) {
+        memoryCallback = callback;
+        int channels = group == MemoryChannel.CALL_GROUP ? 4 : 100;
+        for (int c = 0; c < channels; c++) {
+            queue.read(Keys.memory(group, c), MemoryChannel.readCommand(group, c));
+        }
+    }
+
+    public synchronized void storeMemory(MemoryChannel channel) {
+        // Its own key: a pending set would keep the read that follows out of the queue
+        set(Keys.memoryWrite(channel.group, channel.channel), channel.writeCommand());
+        queue.read(Keys.memory(channel.group, channel.channel),
+                MemoryChannel.readCommand(channel.group, channel.channel));
+    }
+
+    public synchronized void clearMemory(int group, int channel) {
+        set(Keys.memoryWrite(group, channel), MemoryChannel.clearCommand(group, channel));
+        queue.read(Keys.memory(group, channel), MemoryChannel.readCommand(group, channel));
+    }
+
+    /** After switching VFO, memory or call mode: what the radio tunes to now. */
+    private void readChannel() {
+        poller.readVfo();
+        poller.readRepeater();
+        queue.read(Keys.SPLIT, Commands.read(Commands.SPLIT));
+    }
+
     /** Recalls the band's last frequency and mode from the radio, like its band key. */
     public synchronized void gotoBand(Band band) {
         if (band.register > 0) {
@@ -542,6 +595,12 @@ public final class Rig {
             scope.feed(f);
         } else if (f.command() == Commands.SETTINGS && f.sub() == Commands.BAND_STACK) {
             bandRecalled(f);
+        } else if (f.command() == Commands.SETTINGS && f.sub() == Commands.MEMORY && f.bodyLength() >= 7) {
+            if (memoryCallback != null) {
+                memoryCallback.onMemory((int) Bcd.decodeBE(f.bytes(), f.offset(2), 2),
+                        (int) Bcd.decodeBE(f.bytes(), f.offset(4), 2),
+                        MemoryChannel.parse(f.bytes(), f.offset(0), f.bodyLength()));
+            }
         } else if (StateDecoder.apply(f, state, recent)) {
             changed = true;
         }

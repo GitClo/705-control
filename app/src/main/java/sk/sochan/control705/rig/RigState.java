@@ -51,6 +51,18 @@ public final class RigState implements Cloneable {
     /** Whether an external tuner (AH-705) answers. */
     public int tunerAvailable = UNKNOWN;
 
+    /**
+     * VFO, memory or call channel mode: the radio can't be asked, so this
+     * is what we switched to (UNKNOWN until then).
+     */
+    public int channelMode = UNKNOWN;
+    public static final int VFO_MODE = 1;
+    public static final int MEMORY_MODE = 2;
+    public static final int CALL_MODE = 3;
+    /** The memory group and channel we selected. */
+    public int memoryGroup;
+    public int memoryChannel;
+
     /** From the radio's GPS; null without a fix (or a GPS switched off). */
     public GpsPosition position;
 
