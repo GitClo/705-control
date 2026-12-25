@@ -29,7 +29,8 @@ app/src/main/java/sk/sochan/control705/
   radio/      IC-705 knowledge: Commands (CI-V bodies + constants), Mode, Level
               (enum, 14 xx), Function (enum, 16 xx), Band (edges per IARU
               Region, user picks it in onboarding/settings), FilterWidth,
-              MeterScale, GpsPosition (23 00 → locator)
+              MeterScale, GpsPosition (23 00 → locator), Ctcss (tone list),
+              MemoryChannel (1A 00 record: read, write, clear)
   rig/        Rig (monitor facade), RigState, CommandQueue, Command, Keys,
               Poller, StateDecoder, ScopeAssembler, Scanner (software scan:
               squelch 15 01 per channel, hold, voice-only skips)
@@ -43,8 +44,9 @@ app/src/main/java/sk/sochan/control705/
               ConnectionStatus, Tuning, Controls (cards, keys,
               switches with lamps, buttons, sliders; see docs/DESIGN.md), Ui,
               Settings-, Onboarding-, DiagnosticsActivity, BatteryExemption
-  ui/panels/  Panel + ModePanel, BandPanel, ReceivePanel, TransmitPanel,
-              ScopePanel, CwPanel, LogPanel (the tabs)
+  ui/panels/  Panel + ModePanel, BandPanel (scan, bands, VFO, repeater),
+              MemoryPanel, ReceivePanel, TransmitPanel, ScopePanel, CwPanel,
+              LogPanel (the tabs)
   ui/views/   FrequencyView, MeterView, SpectrumView, DialView
   radiotest/  RadioTestActivity + RadioTestSession (guided test, own raw link,
               saves log to Downloads, share intent)
@@ -117,6 +119,12 @@ Android imports) and must stay that way, so they run in JVM tests.
   (every gain tried on air made Silero worse).
 - Audio: 16-bit LE mono PCM, default 48 kHz, demodulated audio only — the
   IC-705 provides NO IQ over LAN.
+- Repeater: offset `0C/0D` 3 bytes BCD in 100 Hz LE; tones `1B 00/01`
+  3 bytes BCD tenths of a Hz BE; `16 5D` 0 off / 1 TONE / 2 TSQL.
+- Memories: `07` alone = VFO mode, `08` alone = memory mode, `08 A0 gg gg`
+  group (0100 = call channels), `08 cc cc` channel; `1A 00 gg gg cc cc`
+  reads/writes a record (FF = empty / clear). No read for the current
+  VFO/memory/call mode: the app shows what it switched to.
 - GPS `23 00`: latitude, longitude (BCD degrees + minutes MM.mmmm, 01 =
   N/E), then altitude, course, speed, UTC time; `23 00 FF` with the GPS
   switched off. Read every ~10 s; the locator shows in the top bar and
