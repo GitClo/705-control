@@ -47,13 +47,18 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <View
-                android:layout_width="32dp"
-                android:layout_height="4dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="4dp"
-                android:background="@drawable/sheet_handle" />
+            <!-- The whole strip is the grip: drag it down to close -->
+            <FrameLayout
+                android:id="@+id/sheet_grip"
+                android:layout_width="match_parent"
+                android:layout_height="28dp">
+
+                <View
+                    android:layout_width="32dp"
+                    android:layout_height="4dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/sheet_handle" />
+            </FrameLayout>
 
             <ScrollView
                 android:id="@+id/panel_scroll"

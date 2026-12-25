@@ -22,6 +22,7 @@ import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -653,6 +654,51 @@ public class MainActivity extends Activity implements RadioService.Client, BandP
                     closeSheet();
                 }
             });
+            findViewById(R.id.sheet_grip).setOnTouchListener(new SheetDrag());
+        }
+    }
+
+    /** Drags the sheet down by its top strip; let go far or fast enough and it closes. */
+    private class SheetDrag implements View.OnTouchListener {
+        private float startY;
+        private VelocityTracker velocity;
+
+        @Override
+        public boolean onTouch(View v, MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    startY = e.getRawY();
+                    velocity = VelocityTracker.obtain();
+                    track(e);
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    track(e);
+                    sheet.setTranslationY(Math.max(0, e.getRawY() - startY));
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    track(e);
+                    velocity.computeCurrentVelocity(1000);
+                    float speed = velocity.getYVelocity(); // px/s, down is positive
+                    velocity.recycle();
+                    float dragged = sheet.getTranslationY();
+                    if (dragged > sheet.getHeight() / 4f || speed > Ui.dp(MainActivity.this, 800)) {
+                        closeSheet();
+                    } else {
+                        sheet.animate().translationY(0).setDuration(150).start();
+                    }
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // In screen coordinates: the grip moves with the finger, so in its own it barely moves
+        private void track(MotionEvent e) {
+            MotionEvent screen = MotionEvent.obtain(e);
+            screen.setLocation(e.getRawX(), e.getRawY());
+            velocity.addMovement(screen);
+            screen.recycle();
         }
     }
 
