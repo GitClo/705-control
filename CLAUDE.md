@@ -40,8 +40,10 @@ app/src/main/java/sk/sochan/control705/
               VPN, forwarded ports go unbound via system routing),
               KeepAwake, StatusNotification
   audio/      RxAudio (AudioTrack), TxAudio (AudioRecord → radio)
-  ui/         MainActivity, FrequencyActivity (own keypad, FrequencyInput),
-              ConnectionStatus, Tuning, Controls (cards, keys,
+  ui/         MainActivity (phone: panels as a sheet over the scope;
+              layout-w600dp: two columns, swapped in place on fold/turn as
+              the activity handles config changes), FrequencyActivity
+              (own keypad, FrequencyInput), ConnectionStatus, Tuning, Controls (cards, keys,
               switches with lamps, buttons, sliders; see docs/DESIGN.md), Ui,
               Settings-, Onboarding-, DiagnosticsActivity, BatteryExemption
   ui/panels/  Panel + ModePanel, BandPanel (scan, bands, VFO, repeater),

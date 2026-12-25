@@ -85,9 +85,14 @@ System sans (Roboto) everywhere; numbers with tabular figures.
   frequency labels 11 sp on a dark 70 % plate.
 - **Tuning strip** (52 dp): step key (segmented look, shows "2.5 kHz") +
   ruler dial with amber center line.
-- **Tabs**: fixed row, all seven visible, equal width: MODE · BAND · RX · TX ·
-  SCOPE · CW · LOG. Text tabs, 44 dp tall, active = Display White text + 3 dp amber
-  underline, inactive = Label Grey. 1 dp hairline under the row.
+- **Tabs**: fixed row, all eight visible, equal width: MODE · BAND · MEM · RX ·
+  TX · SCOPE · CW · LOG. Text tabs, 48 dp tall, active = Display White text +
+  3 dp amber underline, inactive = Label Grey.
+- **Panel sheet** (phone): a tab slides its panel up over the scope, Panel
+  Black with 16 dp top corners, a hairline edge and a small grabber, 85 % of
+  the scope's height; the rest of the scope is dimmed (60 % black). The same
+  tab, the dimmed scope or Back closes it; the tab is underlined only while
+  its sheet is open.
 - **Card / group**: Graphite, 12 dp radius, 16 dp padding, 8 dp between cards;
   section label at the top inside the card.
 - **Segmented keys** (select one): a row or grid of Raised Graphite keys,
@@ -118,9 +123,13 @@ System sans (Roboto) everywhere; numbers with tabular figures.
 ## 5. Layout Principles
 
 - 4 dp grid; screen margins 16 dp; card padding 16 dp; gaps 6–8 dp.
-- Portrait phone, 360–412 dp wide. Vertical order: top bar → VFO card →
-  scope (flexible, largest) → tuning strip → tabs → tab content (scrolls) →
-  PTT bar (fixed).
+- Phone (narrower than 600 dp). Vertical order: top bar → VFO card →
+  scope (flexible, takes the rest) → tuning strip → tabs → PTT bar. Panels
+  open as a sheet over the scope; tuning, tabs and PTT stay visible.
+- Wide (600 dp and more: open fold, tablet, phone turned): two equal
+  columns split by a hairline. Left: top bar, VFO card, transmit meter card
+  (Po, SWR, ALC always shown), scope, tuning strip. Right: tabs, the panel
+  (always open, scrolls), PTT bar.
 - Tab content scrolls; the PTT bar and tabs never move.
 - Touch targets ≥ 44 dp tall; nothing that the radio transmits with sits
   next to a frequently tapped control.
